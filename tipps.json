@@ -1,0 +1,150 @@
+{
+  "format": 1,
+  "stand": "2026-12-15T17:55:00+01:00",
+  "standText": "15.12.2026, 17:55 Uhr",
+  "saison": 2026,
+  "spieltage": {
+    "14": {
+      "titel": "14. Spieltag · 18.–20.12.2026",
+      "hinweis": "Quoten können sich bis zum Anpfiff ändern. Aufstellungen kurz vor dem Spiel prüfen. Nur mit Geld spielen, dessen Verlust kein Problem ist.",
+      "kombi": {
+        "titel": "Solide Dreier-Kombi",
+        "teile": [
+          { "matchID": 83277, "text": "Augsburg-Sieg", "markt": "1", "quote": 1.69 },
+          { "matchID": 83281, "text": "Elversberg oder Remis (1X)", "markt": "1X", "quote": 1.30 },
+          { "matchID": 83275, "text": "Leverkusen-Sieg", "markt": "1", "quote": 1.53 }
+        ]
+      },
+      "spiele": [
+        {
+          "matchID": 83273,
+          "wahrsch": { "1": 70.4, "X": 15.8, "2": 13.8 },
+          "quoten": { "1": 1.30, "X": 7.10, "2": 9.05 },
+          "tipp": { "text": "Beide Teams treffen", "markt": "BTTS", "quote": 1.44 },
+          "alt": { "text": "Werder +1,5 Handicap", "markt": "HC2:+1.5", "quote": 2.19 },
+          "sicherheit": 3,
+          "ausfaelle": {
+            "heim": ["Kane (Syndesmose, Monate)", "Musiala (Oberschenkel)", "Kimmich (gesperrt, Einspruch abgelehnt)", "Laimer", "Neuer (Fuß)", "Saibari", "fraglich: Urbig (Schädelprellung)", "fraglich: Olise (Fuß)"],
+            "gast": []
+          },
+          "analyse": "Bayern ist stark geschwächt: ohne Kane fiel in zwei Ligaspielen nur ein Tor, zuletzt 1:3 in Hoffenheim. Werder trifft auswärts fast immer (5 von 6), Füllkrug hat 11 Ligatore. Bayern gewinnt trotzdem 26 der letzten 28 Duelle – deshalb eher auf Tore beider Teams als auf den Sieger zur Quote 1,30.",
+          "updates": [
+            { "datum": "15.12.", "text": "Kimmich bleibt gesperrt (Einspruch abgelehnt). Olise/Urbig: Klarheit erst bei der PK am Donnerstag." }
+          ]
+        },
+        {
+          "matchID": 83275,
+          "wahrsch": { "1": 65.2, "X": 17.5, "2": 17.3 },
+          "quoten": { "1": 1.53, "X": null, "2": 5.65 },
+          "tipp": { "text": "Leverkusen-Sieg", "markt": "1", "quote": 1.53 },
+          "alt": null,
+          "sicherheit": 4,
+          "ausfaelle": {
+            "heim": ["Andrich (Wade)", "fraglich: Schick (Oberschenkel, 13 Ligatore)", "Medina: Sperre nach Einspruch verkürzt – Einsatz möglich"],
+            "gast": ["Robin Koch (nach OP bis Januar)"]
+          },
+          "analyse": "Leverkusen hat die letzten vier Ligaduelle gewonnen und zuletzt auch ohne Schick 3:0 in Bremen. Frankfurt ist auswärts schwach (1 Sieg aus 7, 17 Gegentore), aber seit acht Pflichtspielen ungeschlagen. Handicap −1 nur, wenn Schick sicher spielt.",
+          "updates": [
+            { "datum": "15.12.", "text": "Medinas Sperre laut Sportschau verkürzt – Rückkehr am Samstag möglich, noch nicht bestätigt." }
+          ]
+        },
+        {
+          "matchID": 83277,
+          "wahrsch": { "1": 59.0, "X": 20.5, "2": 20.5 },
+          "quoten": { "1": 1.69, "X": 4.67, "2": 4.72 },
+          "tipp": { "text": "Augsburg-Sieg", "markt": "1", "quote": 1.69 },
+          "alt": null,
+          "sicherheit": 4,
+          "ausfaelle": {
+            "heim": ["Banks (Knie)", "fraglich: Mounié"],
+            "gast": ["Curda (Oberschenkelbruch, Monate)", "Gayret", "Awortwie-Grant"]
+          },
+          "analyse": "Augsburg hat in allen 13 Ligaspielen getroffen. Paderborn hat auswärts noch nicht gewonnen (2 Tore in 6 Spielen) und in Augsburg noch nie. Risiko: Augsburgs Schwäche bei Standards. Sicherster Tipp des Spieltags.",
+          "updates": []
+        },
+        {
+          "matchID": 83278,
+          "wahrsch": { "1": 50.1, "X": 24.1, "2": 25.8 },
+          "quoten": { "1": 1.92, "X": 4.11, "2": 3.96 },
+          "tipp": { "text": "Köln oder Remis (X2)", "markt": "X2", "quote": 1.97 },
+          "alt": null,
+          "sicherheit": 3,
+          "ausfaelle": {
+            "heim": ["Potulski (Muskel)", "Silas (Trainingsrückstand)"],
+            "gast": ["Hübers (Knie-OP)", "Dallinga (Kreuzband)", "Skhiri (Reha)", "Schmied (bis Jahresende)", "Castro-Montes", "Schwäbe: Rücken, soll aber spielen"]
+          },
+          "analyse": "Köln ist seit fünf Duellen gegen Mainz ungeschlagen, defensiv stabiler (18 vs. 28 Gegentore) und kommt mit dem 4:1 gegen Leipzig. Mainz kassiert ligaweit die meisten Tore in der Anfangsphase. Fällt Schwäbe doch aus: eher auslassen.",
+          "updates": [
+            { "datum": "15.12.", "text": "Köln plant Schwäbe trotz Rückenproblemen fest ein." }
+          ]
+        },
+        {
+          "matchID": 83281,
+          "wahrsch": { "1": 51.4, "X": 23.7, "2": 24.9 },
+          "quoten": { "1": 1.97, "X": 4.02, "2": 3.85 },
+          "tipp": { "text": "Elversberg-Sieg", "markt": "1", "quote": 1.97 },
+          "alt": { "text": "Elversberg oder Remis (1X)", "markt": "1X", "quote": 1.30 },
+          "sicherheit": 3,
+          "ausfaelle": {
+            "heim": ["Seifert (lange)", "fraglich: Campbell (Sprunggelenk)"],
+            "gast": ["Omari (Syndesmose)", "Remberg (Kreuzband)", "Muheim (Wade)", "fraglich: Poulsen (Hüfte)", "Nadir", "Pherai"]
+          },
+          "analyse": "Elversberg holte zu Hause 12 von 18 Punkten (17 Tore) und gewann zuletzt 5:2 und 4:1. Der HSV hat die zweitschwächste Offensive und auswärts 6:18 Tore, dazu fehlt die halbe Abwehr.",
+          "updates": []
+        },
+        {
+          "matchID": 83274,
+          "wahrsch": { "1": 42.8, "X": 23.1, "2": 34.1 },
+          "quoten": { "1": 2.32, "X": 4.11, "2": 2.92 },
+          "tipp": { "text": "Beide Teams treffen", "markt": "BTTS", "quote": null },
+          "alt": { "text": "Leipzig Draw No Bet", "markt": "DNB1", "quote": 1.77 },
+          "sicherheit": 3,
+          "ausfaelle": {
+            "heim": ["Lukeba (Muskel)", "Estève (Kopf)"],
+            "gast": ["Kobel (Knie-OP, bis Januar) – Meyer im Tor", "Nmecha (5. Gelbe)"]
+          },
+          "analyse": "Leipzig hat die beste Offensive (36 Tore) und zu Hause 24:5 Tore, aber zuletzt 1:3 gegen Mainz und 1:4 in Köln. Der BVB ist auswärts ungeschlagen, muss aber ohne Kobel und Nmecha ran. Beide Abwehrreihen sind geschwächt – deshalb Tore auf beiden Seiten statt Sieger.",
+          "updates": [
+            { "datum": "15.12.", "text": "Kobel-Ausfall offiziell bestätigt, Meyer steht im Tor." }
+          ]
+        },
+        {
+          "matchID": 83276,
+          "wahrsch": { "1": 46.9, "X": 24.3, "2": 28.8 },
+          "quoten": { "1": 2.07, "X": null, "2": 3.05 },
+          "tipp": { "text": "Freiburg oder Remis (1X)", "markt": "1X", "quote": null },
+          "alt": null,
+          "sicherheit": 3,
+          "ausfaelle": {
+            "heim": ["Scherhant (wohl bis Jahresende)"],
+            "gast": ["Chabot (bis Jahresende)"]
+          },
+          "analyse": "Freiburg ist Dritter und kommt mit einem 4:1 in Mainz. Stuttgart verlor zuletzt 2:5 in Elversberg, die Abwehr wackelt. Ausfalldaten für dieses Spiel sind weniger aktuell.",
+          "updates": []
+        },
+        {
+          "matchID": 83279,
+          "wahrsch": { "1": 23.8, "X": 22.6, "2": 53.6 },
+          "quoten": { "1": 3.39, "X": null, "2": 1.88 },
+          "tipp": { "text": "Hoffenheim-Sieg", "markt": "2", "quote": 1.88 },
+          "alt": null,
+          "sicherheit": 3,
+          "ausfaelle": { "heim": [], "gast": [] },
+          "analyse": "Union ist Vorletzter mit 1 Sieg und 11:32 Toren. Hoffenheim kommt mit Rückenwind vom 3:1 gegen Bayern. In den direkten Duellen fallen im Schnitt 3,5 Tore. Ausfalllisten sind hier zu alt, um sie zu werten.",
+          "updates": []
+        },
+        {
+          "matchID": 83280,
+          "wahrsch": { "1": 44.2, "X": 25.4, "2": 30.4 },
+          "quoten": { "1": 2.21, "X": null, "2": 2.88 },
+          "tipp": { "text": "Unter 2,5 Tore", "markt": "U2.5", "quote": null },
+          "alt": null,
+          "sicherheit": 2,
+          "ausfaelle": { "heim": [], "gast": [] },
+          "analyse": "Kellerduell: Schalke trifft kaum (wenige Tore, vor allem zu Hause), gewann aber zuletzt 3:1 in Hamburg. Gladbach ist Letzter, holte zuletzt ein 2:2 gegen Frankfurt. Beide spielen unter großem Druck – eher ein zähes Spiel.",
+          "updates": []
+        }
+      ]
+    }
+  }
+}
