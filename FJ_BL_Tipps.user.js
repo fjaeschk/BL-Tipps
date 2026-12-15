@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.3.1
+// @version      2026.3.2
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.3.1';
+  const VERSION = '2026.3.2';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -93,6 +93,14 @@
   // Fehlt die Buchmacher-Quote, wird die faire Quote aus der Wahrscheinlichkeit geschätzt (100 / Prozent)
   const quoteText = (q, p) => (q != null && !isNaN(q)) ? zahl(q)
     : (p ? `<span class="geschaetzt">≈ ${zahl(100 / p)}</span>` : '–');
+  // Korrigierte Wappen (OpenLigaDB liefert hier veraltete bzw. falsche Bilder)
+  const WAPPEN = {
+    40: 'https://upload.wikimedia.org/wikipedia/commons/1/1b/FC_Bayern_M%C3%BCnchen_logo_%282017%29.svg',
+    80: 'https://upload.wikimedia.org/wikipedia/commons/4/44/1._FC_Union_Berlin_Logo.svg'
+  };
+  const wappenUrl = t => WAPPEN[t.teamId] || t.teamIconUrl || '';
+  // Wappen auf hellem Kreis, damit dunkle Wappen auf dunklem Grund erkennbar sind
+  const wappenImg = t => { const u = wappenUrl(t); return u ? `<span class="wappen"><img src="${esc(u)}" alt="" title="${esc(t.teamName)}"></span>` : ''; };
   const name = t => NAMEN[t.teamId] || t.shortName || t.teamName;
   const tagText = d => d.toLocaleDateString('de-DE', { timeZone: TZ, weekday: 'short', day: '2-digit', month: '2-digit' });
   const zeitText = d => d.toLocaleTimeString('de-DE', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
@@ -291,7 +299,11 @@
     .paarung{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.5em}
     .team{display:flex;align-items:center;gap:.45em;min-width:0}
     .team.h{justify-content:flex-end;text-align:right}
-    .team img{width:min(3.4em,5vh);height:min(3.4em,5vh);object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+    .wappen{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:50%;
+      background:radial-gradient(circle at 35% 30%,#ffffff,#dfe6f0);box-shadow:0 1px 4px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.6)}
+    .wappen img{display:block;object-fit:contain}
+    .team .wappen{width:min(3.6em,5.4vh);height:min(3.6em,5.4vh)}
+    .team .wappen img{width:76%;height:76%}
     .team .n{font-size:1.2em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .team .r{font-size:.8em;color:#8ea2bf;flex:0 0 auto}
     .ergebnis{font-size:1.9em;font-weight:800;min-width:2.6em;text-align:center}
@@ -323,7 +335,8 @@
     th{color:#8ea2bf;font-weight:600;text-align:right;padding:.2em .6em;border-bottom:2px solid #2b3d5c}
     th:nth-child(2),td:nth-child(2){text-align:left}
     td{padding:.15em .6em;text-align:right;border-bottom:1px solid #1b2840}
-    td img{width:1.9em;height:1.9em;object-fit:contain;vertical-align:middle;margin-right:.5em}
+    td .wappen{width:2em;height:2em;vertical-align:middle;margin-right:.6em}
+    td .wappen img{width:78%;height:78%}
     tr.dabei td{background:#162a47}
     tr.cl td:first-child{box-shadow:inset 4px 0 #3a86ff}
     tr.el td:first-child{box-shadow:inset 4px 0 #f4a261}
@@ -339,7 +352,8 @@
     .bericht{width:min(1000px,86vw);max-height:88%;display:flex;flex-direction:column;background:#111c2f;border:2px solid #3a6bb0;border-radius:14px;box-shadow:0 14px 50px rgba(0,0,0,.6);overflow:hidden}
     .b-kopf{display:flex;align-items:center;gap:.7em;padding:.7em 1em;background:#16233a}
     .b-kopf .titel{flex:1;font-size:1.35em;font-weight:800}
-    .b-kopf img{width:3em;height:3em;object-fit:contain}
+    .b-kopf .wappen{width:3.2em;height:3.2em}
+    .b-kopf .wappen img{width:78%;height:78%}
     .b-inhalt{padding:1em 1.1em;overflow:auto;display:grid;grid-template-columns:1.25fr 1fr;gap:1em 1.4em}
     .b-inhalt h3{margin:0 0 .4em;font-size:.85em;text-transform:uppercase;letter-spacing:.05em;color:#8ea2bf}
     .b-inhalt p{margin:0;line-height:1.5}
@@ -465,7 +479,7 @@
 
   function teamHtml(t, seite) {
     const r = rang(t.teamId);
-    const img = t.teamIconUrl ? `<img src="${esc(t.teamIconUrl)}" alt="">` : '';
+    const img = wappenImg(t);
     const rr = r ? `<span class="r">${r}.</span>` : '';
     const n = `<span class="n" title="${esc(t.teamName)}">${esc(name(t))}</span>`;
     return seite === 'h' ? `<div class="team h">${rr}${n}${img}</div>` : `<div class="team">${img}${n}${rr}</div>`;
@@ -599,7 +613,7 @@
       z.tabelle.map((t, i) => {
         const p = i + 1;
         const kl = (p <= 4 ? 'cl' : p <= 6 ? 'el' : p === 16 ? 'rel' : p >= 17 ? 'ab' : '');
-        return `<tr class="${kl}"><td>${p}</td><td>${t.teamIconUrl ? `<img src="${esc(t.teamIconUrl)}" alt="">` : ''}${esc(t.teamName)}</td><td>${t.matches}</td><td>${t.won}</td><td>${t.draw}</td><td>${t.lost}</td><td>${t.goals}:${t.opponentGoals}</td><td>${t.goalDiff > 0 ? '+' : ''}${t.goalDiff}</td><td><b>${t.points}</b></td></tr>`;
+        return `<tr class="${kl}"><td>${p}</td><td>${wappenImg(t)}${esc(t.teamName)}</td><td>${t.matches}</td><td>${t.won}</td><td>${t.draw}</td><td>${t.lost}</td><td>${t.goals}:${t.opponentGoals}</td><td>${t.goalDiff > 0 ? '+' : ''}${t.goalDiff}</td><td><b>${t.points}</b></td></tr>`;
       }).join('') + '</table>';
   }
 
@@ -620,9 +634,9 @@
     const zeileTipp = (lbl, t) => t ? `<div><span>${lbl}: <b>${esc(t.text)}</b></span><span>${t.quote ? '@ ' + zahl(t.quote) : ''} ${bewertung(t.markt, s)}</span></div>` : '';
     berichtBox.innerHTML = `
       <div class="b-kopf">
-        ${h.teamIconUrl ? `<img src="${esc(h.teamIconUrl)}" alt="">` : ''}
+        ${wappenImg(h)}
         <span class="titel">${esc(h.teamName)} – ${esc(a.teamName)}${esc(stand)}</span>
-        ${a.teamIconUrl ? `<img src="${esc(a.teamIconUrl)}" alt="">` : ''}
+        ${wappenImg(a)}
         <button class="kb" data-a="bzu" title="Schließen (Esc)">✕</button>
       </div>
       <div class="b-inhalt">
@@ -692,7 +706,7 @@
   function versteckeKaputteBilder() {
     wurzel.querySelectorAll('img').forEach(i => {
       if (i.dataset.g) return; i.dataset.g = '1';
-      i.addEventListener('error', () => { i.style.visibility = 'hidden'; });
+      i.addEventListener('error', () => { (i.closest('.wappen') || i).style.visibility = 'hidden'; });
     });
   }
   // ---------- Zeitplan ----------
