@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.2.1
+// @version      2026.2.2
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.2.1';
+  const VERSION = '2026.2.2';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -90,6 +90,9 @@
   // ---------- Hilfen ----------
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const zahl = q => (q == null || q === '' || isNaN(q)) ? '–' : Number(q).toFixed(2).replace('.', ',');
+  // Fehlt die Buchmacher-Quote, wird die faire Quote aus der Wahrscheinlichkeit geschätzt (100 / Prozent)
+  const quoteText = (q, p) => (q != null && !isNaN(q)) ? zahl(q)
+    : (p ? `<span class="geschaetzt">≈ ${zahl(100 / p)}</span>` : '–');
   const name = t => NAMEN[t.teamId] || t.shortName || t.teamName;
   const tagText = d => d.toLocaleDateString('de-DE', { timeZone: TZ, weekday: 'short', day: '2-digit', month: '2-digit' });
   const zeitText = d => d.toLocaleTimeString('de-DE', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
@@ -299,6 +302,7 @@
     .quoten div{flex:1;text-align:center;background:#0f1828;border-radius:.4em;padding:.2em 0;font-weight:600}
     .quoten small{color:#7f93b0;margin-right:.35em;font-weight:400}
     .quoten .getippt{outline:2px solid #3fae6f}
+    .geschaetzt{color:#9fb0c8;font-style:italic;font-weight:500}
     .tipp{display:flex;align-items:center;gap:.5em;padding:.4em .65em;border-radius:.55em;background:#1f3b2c;border:1px solid #2f6b4a;font-size:1.08em}
     .tipp .t{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .tipp .q{color:#c8f0d8;font-weight:600;white-space:nowrap}
@@ -490,7 +494,7 @@
         <div class="prozent"><span>Heim ${Math.round(w['1'])} %</span><span>Remis ${Math.round(w['X'])} %</span><span>Gast ${Math.round(w['2'])} %</span></div></div>`;
     }
     const q = tp.quoten || {}, gf = getipptesFeld(tp.tipp && tp.tipp.markt);
-    html += `<div class="quoten">${['1', 'X', '2'].map(k => `<div class="${gf === k ? 'getippt' : ''}"><small>${k}</small>${zahl(q[k])}</div>`).join('')}</div>`;
+    html += `<div class="quoten">${['1', 'X', '2'].map(k => `<div class="${gf === k ? 'getippt' : ''}"${q[k] == null && w[k] ? ' title="Keine Buchmacher-Quote gefunden – faire Quote aus der Wahrscheinlichkeit berechnet"' : ''}><small>${k}</small>${quoteText(q[k], w[k])}</div>`).join('')}</div>`;
     if (tp.tipp) {
       html += `<div class="tipp"><span>🎯</span><span class="t" title="${esc(tp.tipp.text)}">${esc(tp.tipp.text)}</span>${tp.tipp.quote ? `<span class="q">@ ${zahl(tp.tipp.quote)}</span>` : ''}${bewertung(tp.tipp.markt, s)}</div>`;
     }
@@ -573,7 +577,8 @@
         <div class="b-box"><h3>Bewertung · ${tagText(d)} ${zeitText(d)} Uhr · Sicherheit <span class="sterne">${sterne(tp.sicherheit)}</span></h3><p>${esc(tp.analyse)}</p></div>
         <div class="b-box zeilen"><h3>Tipps & Quoten</h3>
           ${zeileTipp('🎯 Haupttipp', tp.tipp)}${zeileTipp('↪ Alternative', tp.alt)}
-          <div><span>Quoten 1 / X / 2</span><span>${zahl(q['1'])} / ${zahl(q['X'])} / ${zahl(q['2'])}</span></div>
+          <div><span>Quoten 1 / X / 2</span><span>${quoteText(q['1'], w['1'])} / ${quoteText(q['X'], w['X'])} / ${quoteText(q['2'], w['2'])}</span></div>
+          ${['1', 'X', '2'].some(k => q[k] == null && w[k]) ? '<div style="font-size:.8em;color:#9fb0c8"><span>≈ = keine Buchmacher-Quote gefunden, faire Quote aus der Wahrscheinlichkeit (Buchmacher meist etwas niedriger)</span></div>' : ''}
           ${w['1'] != null ? `<div><span>Wahrscheinlichkeit</span><span>${Math.round(w['1'])} % / ${Math.round(w['X'])} % / ${Math.round(w['2'])} %</span></div>` : ''}
         </div>
         <div class="b-box"><h3>Ausfälle ${esc(name(h))}</h3>${liste((tp.ausfaelle || {}).heim)}</div>
