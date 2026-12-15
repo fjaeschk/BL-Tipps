@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.3.2
+// @version      2026.3.3
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.3.2';
+  const VERSION = '2026.3.3';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -360,6 +360,7 @@
     .b-inhalt ul{margin:0;padding-left:1.2em;line-height:1.5}
     .b-voll{grid-column:1/-1}
     .b-box{background:#17243a;border:1px solid #2a3f62;border-radius:.7em;padding:.7em .9em}
+    .neu-marke{background:#f4c430;color:#111;border-radius:.6em;padding:0 .4em;font-size:.8em;font-weight:700}
     .upd{background:#2b2615;border-left:4px solid #f4c430;padding:.4em .7em;margin-top:.4em;border-radius:.4em}
     .zeilen div{display:flex;justify-content:space-between;padding:.15em 0}
   </style>
@@ -518,8 +519,8 @@
     if (tp.alt) {
       html += `<div class="alt"><span>↪</span><span class="t" title="${esc(tp.alt.text)}">${esc(tp.alt.text)}</span>${tp.alt.quote ? `<span>@ ${zahl(tp.alt.quote)}</span>` : ''}${bewertung(tp.alt.markt, s)}</div>`;
     }
-    const nu = (tp.updates || []).length;
-    html += `<button class="bericht-knopf" data-bericht="${m.matchID}">📋 Bericht${nu ? `<span class="upd-zahl">${nu} Update${nu > 1 ? 's' : ''}</span>` : ''}</button>`;
+    const nu = neueUpdates(m.matchID, tp);
+    html += `<button class="bericht-knopf" data-bericht="${m.matchID}">📋 Bericht${nu ? `<span class="upd-zahl">${nu} neue${nu > 1 ? '' : 's'} Update${nu > 1 ? 's' : ''}</span>` : ''}</button>`;
     return html + '</div>';
   }
 
@@ -618,8 +619,18 @@
   }
 
   // ---------- Bericht-Panel ----------
-  function oeffneBericht(matchID) { z.bericht = matchID; zeichneBericht(); }
-  function schliesseBericht() { z.bericht = null; schleier.classList.remove('an'); }
+  // Gelesene Updates merken: Kennung je Update = Datum + Text
+  const updKennung = u => (u.datum || '') + '|' + (u.text || '');
+  function neueUpdates(matchID, tp) {
+    const gelesen = sp.get('gelesen_' + matchID, []);
+    return (tp.updates || []).filter(u => !gelesen.includes(updKennung(u))).length;
+  }
+  function alsGelesen(matchID) {
+    const tp = tippZuSpiel(tippsFuer(z.angezeigt), matchID);
+    if (tp) sp.set('gelesen_' + matchID, (tp.updates || []).map(updKennung));
+  }
+  function oeffneBericht(matchID) { z.bericht = matchID; zeichneBericht(); alsGelesen(matchID); }
+  function schliesseBericht() { const war = z.bericht != null; z.bericht = null; schleier.classList.remove('an'); if (war && z.offen) zeichne(); }
 
   function zeichneBericht() {
     if (z.bericht == null) { schleier.classList.remove('an'); return; }
@@ -628,6 +639,7 @@
     const tp = m && tippZuSpiel(tippsFuer(z.angezeigt), m.matchID);
     if (!m || !tp) { schliesseBericht(); return; }
     const s = status(m), h = m.team1, a = m.team2, d = anstoss(m);
+    const gelesenVorher = sp.get('gelesen_' + m.matchID, []);
     const stand = s.stand ? ` ${s.stand.h}:${s.stand.a}${s.art === 'live' ? ' (live)' : ''}` : '';
     const liste = arr => (arr && arr.length) ? '<ul>' + arr.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p style="color:#8ea2bf">keine aktuellen Angaben</p>';
     const q = tp.quoten || {}, w = tp.wahrsch || {};
@@ -649,7 +661,7 @@
         </div>
         <div class="b-box"><h3>Ausfälle ${esc(name(h))}</h3>${liste((tp.ausfaelle || {}).heim)}</div>
         <div class="b-box"><h3>Ausfälle ${esc(name(a))}</h3>${liste((tp.ausfaelle || {}).gast)}</div>
-        ${(tp.updates || []).length ? `<div class="b-box b-voll"><h3>Updates aus den täglichen Checks</h3>${tp.updates.map(u => `<div class="upd"><b>${esc(u.datum)}</b> ${esc(u.text)}</div>`).join('')}</div>` : ''}
+        ${(tp.updates || []).length ? `<div class="b-box b-voll"><h3>Updates aus den täglichen Checks</h3>${tp.updates.map(u => `<div class="upd"><b>${esc(u.datum)}</b> ${gelesenVorher.includes(updKennung(u)) ? '' : '<span class="neu-marke">NEU</span> '}${esc(u.text)}</div>`).join('')}</div>` : ''}
       </div>`;
     schleier.classList.add('an');
     versteckeKaputteBilder();
