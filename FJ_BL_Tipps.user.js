@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.1.0
+// @version      2026.2.0
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.1.0';
+  const VERSION = '2026.2.0';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -84,7 +84,7 @@
     aktuellerSpieltag: null, angezeigt: null,
     spiele: {}, tabelle: [], tab: 'spiele',
     offen: sp.get('panelOffen', false), aufgeklappt: {},
-    letzteAktualisierung: null, fehler: ''
+    letzteAktualisierung: null, fehler: '', bericht: null
   };
 
   // ---------- Hilfen ----------
@@ -236,165 +236,199 @@
   <style>
     :host{all:initial}
     *{box-sizing:border-box;font-family:Segoe UI,Roboto,Arial,sans-serif}
-    .knopf{position:fixed;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:20px;
-      background:#0f1b2d;color:#fff;font-size:13px;font-weight:600;cursor:grab;user-select:none;
-      box-shadow:0 3px 12px rgba(0,0,0,.35);border:1px solid #2b4a75}
+    .knopf{position:fixed;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:26px;
+      background:#0f1b2d;color:#fff;font-size:16px;font-weight:700;cursor:grab;user-select:none;
+      box-shadow:0 4px 16px rgba(0,0,0,.4);border:2px solid #2b4a75}
     .knopf:active{cursor:grabbing}
-    .punkt{width:8px;height:8px;border-radius:50%;background:#e5383b;display:none}
+    .knopf.weg{display:none}
+    .knopf .ball{font-size:20px}
+    .punkt{width:10px;height:10px;border-radius:50%;background:#e5383b;display:none}
     .punkt.an{display:inline-block;animation:pul 1.2s infinite}
-    .neu{display:none;background:#f4c430;color:#111;font-size:10px;padding:1px 5px;border-radius:8px}
+    .neu{display:none;background:#f4c430;color:#111;font-size:11px;padding:2px 6px;border-radius:8px}
     .neu.an{display:inline-block}
     @keyframes pul{50%{opacity:.3}}
-    .panel{position:fixed;width:440px;max-width:96vw;max-height:84vh;display:none;flex-direction:column;
-      background:#101826;color:#e8edf5;border:1px solid #2b4a75;border-radius:12px;
-      box-shadow:0 10px 35px rgba(0,0,0,.5);font-size:13px;overflow:hidden}
+
+    .panel{position:fixed;inset:2.5vh 2vw;display:none;flex-direction:column;
+      background:#0d1524;color:#e8edf5;border:2px solid #2b4a75;border-radius:16px;
+      box-shadow:0 14px 50px rgba(0,0,0,.6);overflow:hidden;
+      font-size:clamp(13px,1.55vh,20px)}
     .panel.an{display:flex}
-    .kopf{display:flex;align-items:center;gap:6px;padding:9px 10px;background:#16233a;cursor:move;user-select:none}
-    .kopf b{flex:1;font-size:14px}
-    .kb{background:#24395c;color:#fff;border:0;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px}
+
+    .kopf{display:flex;align-items:center;gap:.5em;padding:.55em .9em;background:#16233a;flex:0 0 auto}
+    .kopf .titel{font-size:1.45em;font-weight:800;margin:0 .3em;white-space:nowrap}
+    .kb{background:#24395c;color:#fff;border:0;border-radius:.45em;padding:.4em .75em;cursor:pointer;font-size:1em;font-weight:600}
     .kb:hover{background:#30507f}
-    .kb[disabled]{opacity:.35;cursor:default}
-    .reiter{display:flex;gap:4px;padding:6px 10px;background:#121d30;border-bottom:1px solid #22324d}
-    .reiter button{flex:1}
-    .reiter .aktiv{background:#3a6bb0}
-    .inhalt{overflow-y:auto;padding:8px 10px 10px}
-    .hinweis{font-size:11px;color:#9fb0c8;margin:4px 0 8px}
-    .fehler{background:#4a1d22;color:#ffd5d8;padding:6px 8px;border-radius:6px;margin-bottom:8px;font-size:12px}
-    .tag{margin:10px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#7f93b0}
-    .spiel{background:#18253b;border:1px solid #243756;border-radius:9px;padding:8px;margin-bottom:7px}
-    .zeile{display:flex;align-items:center;gap:6px}
-    .zeit{width:42px;font-size:12px;color:#9fb0c8}
-    .team{flex:1;display:flex;align-items:center;gap:5px;min-width:0}
-    .team.r{justify-content:flex-end;text-align:right}
-    .team span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .team img{width:18px;height:18px;object-fit:contain}
-    .rang{font-size:10px;color:#7f93b0}
-    .stand{min-width:52px;text-align:center;font-weight:700;font-size:15px}
-    .stand.live{color:#ff6b6e}
-    .min{font-size:10px;color:#ff6b6e;display:block;font-weight:600}
-    .balken{display:flex;height:5px;border-radius:3px;overflow:hidden;margin:7px 0 3px}
+    .kb[disabled]{opacity:.3;cursor:default}
+    .kb.aktiv{background:#3a6bb0}
+    .platz{flex:1}
+    .laden{display:none;font-size:.85em;color:#9fb0c8}
+    .laden.an{display:inline}
+    .stand-tipps{font-size:.8em;color:#9fb0c8;text-align:right;line-height:1.25}
+
+    .leiste{display:flex;gap:.8em;align-items:stretch;padding:.55em .9em;background:#101b2e;border-bottom:1px solid #22324d;flex:0 0 auto}
+    .kombi{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:.35em .9em;background:#1b2440;border:1px solid #3a4f8a;border-radius:.6em;padding:.45em .8em;font-size:.95em}
+    .kombi b{margin-right:.3em}
+    .bilanz{display:flex;align-items:center;background:#1f3b2c;border:1px solid #2f6b4a;border-radius:.6em;padding:.45em .9em;font-weight:700;white-space:nowrap}
+    .fehler{background:#4a1d22;color:#ffd5d8;padding:.45em .8em;border-radius:.6em;display:flex;align-items:center}
+
+    .inhalt{flex:1 1 auto;min-height:0;padding:.8em .9em;overflow:auto}
+    .raster{display:grid;gap:.75em;height:100%;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+    @media (max-width:1100px){.raster{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;height:auto}}
+
+    .karte{background:#17243a;border:1px solid #2a3f62;border-radius:.8em;padding:.6em .8em;display:flex;flex-direction:column;justify-content:space-between;gap:.35em;min-height:0}
+    .karte.live{border-color:#e5383b;box-shadow:0 0 0 1px #e5383b inset}
+    .k-oben{display:flex;justify-content:space-between;align-items:center;font-size:.85em;color:#9fb0c8}
+    .chip{padding:.1em .55em;border-radius:1em;font-weight:700;font-size:.95em}
+    .chip.live{background:#e5383b;color:#fff;animation:pul 1.6s infinite}
+    .chip.ende{background:#2c3b55;color:#cfd8e6}
+    .sterne{color:#f4c430;letter-spacing:.08em}
+    .paarung{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.5em}
+    .team{display:flex;align-items:center;gap:.45em;min-width:0}
+    .team.h{justify-content:flex-end;text-align:right}
+    .team img{width:2.1em;height:2.1em;object-fit:contain;flex:0 0 auto}
+    .team .n{font-size:1.2em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .team .r{font-size:.8em;color:#8ea2bf;flex:0 0 auto}
+    .ergebnis{font-size:1.9em;font-weight:800;min-width:2.6em;text-align:center}
+    .ergebnis.live{color:#ff6b6e}
+    .ergebnis.offen{font-size:1.2em;color:#7f93b0}
+    .balken{display:flex;height:.55em;border-radius:.3em;overflow:hidden}
     .balken i{display:block}
     .b1{background:#3a86ff}.bx{background:#8d99ae}.b2{background:#ef476f}
-    .prozent{display:flex;justify-content:space-between;font-size:10px;color:#9fb0c8}
-    .quoten{display:flex;gap:4px;margin-top:5px}
-    .quoten div{flex:1;text-align:center;background:#111b2c;border-radius:5px;padding:3px 0;font-size:11px}
-    .quoten small{color:#7f93b0;margin-right:4px}
-    .tipp{display:flex;align-items:center;gap:6px;margin-top:7px;padding:6px 8px;border-radius:7px;background:#1f3b2c;border:1px solid #2f6b4a}
-    .tipp.alt{background:#2a2a3d;border-color:#46467a;margin-top:4px}
-    .tipp .t{flex:1;font-weight:600}
-    .tipp .q{font-size:12px;color:#c8f0d8}
-    .sterne{color:#f4c430;font-size:11px;letter-spacing:1px}
-    .erg{font-size:13px}
-    .mehr{margin-top:6px;font-size:11px;color:#8fb3ff;cursor:pointer;user-select:none}
-    .details{margin-top:6px;font-size:12px;line-height:1.45;color:#d3dcea;display:none}
-    .details.an{display:block}
-    .details h4{margin:6px 0 2px;font-size:11px;color:#9fb0c8;text-transform:uppercase}
-    .details ul{margin:0;padding-left:16px}
-    .upd{background:#2b2615;border-left:3px solid #f4c430;padding:4px 6px;margin-top:4px;border-radius:4px}
-    .kombi{background:#1b2440;border:1px solid #3a4f8a;border-radius:9px;padding:8px;margin:10px 0 4px}
-    .kombi b{display:block;margin-bottom:4px}
-    .kombi div{display:flex;justify-content:space-between;font-size:12px;padding:2px 0}
-    .bilanz{text-align:center;font-size:12px;color:#c8d4e6;margin:8px 0}
-    .fuss{padding:6px 10px;font-size:10px;color:#7f93b0;background:#0d1522;border-top:1px solid #22324d;display:flex;justify-content:space-between;gap:6px}
-    table{width:100%;border-collapse:collapse;font-size:12px}
-    th{color:#7f93b0;font-weight:600;text-align:right;padding:3px 4px;border-bottom:1px solid #2b3d5c}
-    th:nth-child(2){text-align:left}
-    td{padding:4px;text-align:right;border-bottom:1px solid #1b2840}
-    td:nth-child(2){text-align:left}
-    tr.markiert td{background:#1c2f4d}
-    tr.cl td:first-child{box-shadow:inset 3px 0 #3a86ff}
-    tr.el td:first-child{box-shadow:inset 3px 0 #f4a261}
-    tr.ab td:first-child{box-shadow:inset 3px 0 #e5383b}
-    tr.rel td:first-child{box-shadow:inset 3px 0 #ffb703}
-    .laden{display:none;font-size:11px;color:#9fb0c8}
-    .laden.an{display:inline}
-    .ohne{background:#18253b;border:1px dashed #3a4f6e;border-radius:9px;padding:10px;text-align:center;color:#9fb0c8;margin:8px 0}
+    .prozent{display:flex;justify-content:space-between;font-size:.8em;color:#a9b8cd;margin-top:.15em}
+    .quoten{display:flex;gap:.4em}
+    .quoten div{flex:1;text-align:center;background:#0f1828;border-radius:.4em;padding:.2em 0;font-weight:600}
+    .quoten small{color:#7f93b0;margin-right:.35em;font-weight:400}
+    .quoten .getippt{outline:2px solid #3fae6f}
+    .tipp{display:flex;align-items:center;gap:.5em;padding:.4em .65em;border-radius:.55em;background:#1f3b2c;border:1px solid #2f6b4a;font-size:1.08em}
+    .tipp .t{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tipp .q{color:#c8f0d8;font-weight:600;white-space:nowrap}
+    .tipp .e{font-size:1.15em}
+    .alt{display:flex;align-items:center;gap:.5em;font-size:.88em;color:#c3c8e8;padding:0 .2em}
+    .alt .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bericht-knopf{align-self:stretch;background:#24395c;color:#fff;border:0;border-radius:.5em;padding:.35em;cursor:pointer;font-size:.95em;font-weight:600}
+    .bericht-knopf:hover{background:#30507f}
+    .bericht-knopf .upd-zahl{background:#f4c430;color:#111;border-radius:1em;padding:0 .45em;margin-left:.4em;font-size:.85em}
+    .leer{font-size:.95em;color:#8ea2bf;text-align:center;padding:.4em}
+    .ohne{grid-column:1/-1;background:#17243a;border:1px dashed #3a4f6e;border-radius:.8em;padding:1.2em;text-align:center;color:#9fb0c8;font-size:1.1em}
+
+    table{width:100%;height:100%;border-collapse:collapse;font-size:1.05em;color:#e8edf5}
+    th{color:#8ea2bf;font-weight:600;text-align:right;padding:.2em .6em;border-bottom:2px solid #2b3d5c}
+    th:nth-child(2),td:nth-child(2){text-align:left}
+    td{padding:.15em .6em;text-align:right;border-bottom:1px solid #1b2840}
+    td img{width:1.5em;height:1.5em;object-fit:contain;vertical-align:middle;margin-right:.5em}
+    tr.dabei td{background:#162a47}
+    tr.cl td:first-child{box-shadow:inset 4px 0 #3a86ff}
+    tr.el td:first-child{box-shadow:inset 4px 0 #f4a261}
+    tr.rel td:first-child{box-shadow:inset 4px 0 #ffb703}
+    tr.ab td:first-child{box-shadow:inset 4px 0 #e5383b}
+    .legende{display:flex;gap:1.2em;font-size:.8em;color:#9fb0c8;margin-top:.4em}
+    .legende i{display:inline-block;width:.8em;height:.8em;border-radius:.2em;margin-right:.35em;vertical-align:-.05em}
+
+    .fuss{flex:0 0 auto;padding:.4em .9em;font-size:.78em;color:#7f93b0;background:#0a111d;border-top:1px solid #22324d;display:flex;justify-content:space-between;gap:1em}
+
+    .schleier{position:absolute;inset:0;background:rgba(5,10,20,.65);display:none;align-items:center;justify-content:center;z-index:5}
+    .schleier.an{display:flex}
+    .bericht{width:min(1000px,86vw);max-height:88%;display:flex;flex-direction:column;background:#111c2f;border:2px solid #3a6bb0;border-radius:14px;box-shadow:0 14px 50px rgba(0,0,0,.6);overflow:hidden}
+    .b-kopf{display:flex;align-items:center;gap:.7em;padding:.7em 1em;background:#16233a}
+    .b-kopf .titel{flex:1;font-size:1.35em;font-weight:800}
+    .b-kopf img{width:1.8em;height:1.8em;object-fit:contain}
+    .b-inhalt{padding:1em 1.1em;overflow:auto;display:grid;grid-template-columns:1.25fr 1fr;gap:1em 1.4em}
+    .b-inhalt h3{margin:0 0 .4em;font-size:.85em;text-transform:uppercase;letter-spacing:.05em;color:#8ea2bf}
+    .b-inhalt p{margin:0;line-height:1.5}
+    .b-inhalt ul{margin:0;padding-left:1.2em;line-height:1.5}
+    .b-voll{grid-column:1/-1}
+    .b-box{background:#17243a;border:1px solid #2a3f62;border-radius:.7em;padding:.7em .9em}
+    .upd{background:#2b2615;border-left:4px solid #f4c430;padding:.4em .7em;margin-top:.4em;border-radius:.4em}
+    .zeilen div{display:flex;justify-content:space-between;padding:.15em 0}
   </style>
-  <div class="knopf" title="Bundesliga-Tipps (Alt+B)"><span>⚽</span><span class="ktext">BL</span><span class="punkt"></span><span class="neu">NEU</span></div>
+  <div class="knopf" title="Bundesliga-Tipps (Alt+B)"><span class="ball">⚽</span><span class="ktext">BL</span><span class="punkt"></span><span class="neu">NEU</span></div>
   <div class="panel">
     <div class="kopf">
       <button class="kb" data-a="zurueck" title="Vorheriger Spieltag">◀</button>
-      <b class="titel">Bundesliga</b>
-      <span class="laden">lädt …</span>
+      <span class="titel">Bundesliga</span>
       <button class="kb" data-a="vor" title="Nächster Spieltag">▶</button>
-      <button class="kb" data-a="heute" title="Zum nächsten Spieltag">⏭</button>
-      <button class="kb" data-a="neu" title="Aktualisieren">↻</button>
-      <button class="kb" data-a="zu" title="Schließen">✕</button>
-    </div>
-    <div class="reiter">
+      <button class="kb" data-a="heute" title="Zum nächsten Spieltag">⏭ Nächster</button>
+      <span style="width:1em"></span>
       <button class="kb" data-tab="spiele">Spiele & Tipps</button>
       <button class="kb" data-tab="tabelle">Tabelle</button>
+      <span class="platz"></span>
+      <span class="laden">lädt …</span>
+      <span class="stand-tipps"></span>
+      <button class="kb" data-a="neu" title="Aktualisieren">↻</button>
+      <button class="kb" data-a="zu" title="Schließen (Esc)">✕</button>
     </div>
+    <div class="leiste"></div>
     <div class="inhalt"></div>
     <div class="fuss"><span class="f1"></span><span class="f2"></span></div>
+    <div class="schleier"><div class="bericht"></div></div>
   </div>`;
 
   const $ = s => wurzel.querySelector(s);
-  const knopf = $('.knopf'), panel = $('.panel'), inhalt = $('.inhalt');
+  const knopf = $('.knopf'), panel = $('.panel'), inhalt = $('.inhalt'), leiste = $('.leiste');
+  const schleier = $('.schleier'), berichtBox = $('.bericht');
 
   function zeigeLaden(an) { $('.laden').classList.toggle('an', an); }
 
-  // Verschiebbar (Knopf und Panel), Position wird gespeichert
-  function verschiebbar(el, griff, schluessel, beiKlick) {
-    const pos = sp.get(schluessel, null);
-    const setze = (x, y) => {
-      const r = el.getBoundingClientRect();
-      x = Math.max(0, Math.min(x, window.innerWidth - Math.max(r.width, 40)));
-      y = Math.max(0, Math.min(y, window.innerHeight - Math.max(r.height, 30)));
-      el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
-    };
-    if (pos) { el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px'; }
+  // Knopf verschiebbar, Position wird gespeichert
+  (function () {
+    const pos = sp.get('posKnopf', null);
+    if (pos) { knopf.style.left = pos.x + 'px'; knopf.style.top = pos.y + 'px'; }
+    else { knopf.style.right = '18px'; knopf.style.bottom = '18px'; }
     let start = null, bewegt = false;
-    griff.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || (e.target.closest && e.target.closest('button') && griff !== el)) return;
-      const r = el.getBoundingClientRect();
+    knopf.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const r = knopf.getBoundingClientRect();
       start = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; bewegt = false;
-      griff.setPointerCapture(e.pointerId);
+      try { knopf.setPointerCapture(e.pointerId); } catch (x) { /* egal */ }
     });
-    griff.addEventListener('pointermove', e => {
+    knopf.addEventListener('pointermove', e => {
       if (!start) return;
       const dx = e.clientX - start.x, dy = e.clientY - start.y;
       if (!bewegt && Math.abs(dx) + Math.abs(dy) < 5) return;
-      bewegt = true; setze(start.l + dx, start.t + dy);
+      bewegt = true;
+      const r = knopf.getBoundingClientRect();
+      const x = Math.max(0, Math.min(start.l + dx, window.innerWidth - r.width));
+      const y = Math.max(0, Math.min(start.t + dy, window.innerHeight - r.height));
+      knopf.style.left = x + 'px'; knopf.style.top = y + 'px'; knopf.style.right = 'auto'; knopf.style.bottom = 'auto';
     });
-    griff.addEventListener('pointerup', e => {
+    knopf.addEventListener('pointerup', () => {
       if (!start) return;
-      if (bewegt) { const r = el.getBoundingClientRect(); sp.set(schluessel, { x: Math.round(r.left), y: Math.round(r.top) }); }
-      else if (beiKlick) beiKlick(e);
+      if (bewegt) { const r = knopf.getBoundingClientRect(); sp.set('posKnopf', { x: Math.round(r.left), y: Math.round(r.top) }); }
+      else umschalten();
       start = null;
     });
-  }
-
-  // Standardpositionen
-  if (!sp.get('posKnopf', null)) { knopf.style.right = '18px'; knopf.style.bottom = '18px'; }
-  if (!sp.get('posPanel', null)) { panel.style.right = '18px'; panel.style.top = '60px'; }
-
-  verschiebbar(knopf, knopf, 'posKnopf', () => umschalten());
-  verschiebbar(panel, $('.kopf'), 'posPanel', null);
+  })();
 
   function umschalten(an) {
     z.offen = an === undefined ? !z.offen : an;
     sp.set('panelOffen', z.offen);
+    if (!z.offen) schliesseBericht();
     panel.classList.toggle('an', z.offen);
+    knopf.classList.toggle('weg', z.offen);
     if (z.offen) {
       merkeGesehen();
       zeichne();
       const alt = !z.letzteAktualisierung || (Date.now() - z.letzteAktualisierung) > 60000;
       if (alt) aktualisiere(false);
-    }
+    } else zeichneKnopf();
   }
 
   document.addEventListener('keydown', e => {
     if (e.altKey && !e.ctrlKey && !e.shiftKey && e.code === 'KeyB') { e.preventDefault(); umschalten(); }
+    else if (e.key === 'Escape' && z.offen) {
+      if (z.bericht != null) schliesseBericht(); else umschalten(false);
+    }
   }, true);
 
   wurzel.addEventListener('click', e => {
-    const b = e.target.closest('[data-a],[data-tab],[data-auf]');
+    if (e.target === schleier) { schliesseBericht(); return; }
+    const b = e.target.closest('[data-a],[data-tab],[data-bericht]');
     if (!b) return;
     if (b.dataset.tab) { z.tab = b.dataset.tab; zeichne(); return; }
-    if (b.dataset.auf) { const id = b.dataset.auf; z.aufgeklappt[id] = !z.aufgeklappt[id]; zeichne(); return; }
+    if (b.dataset.bericht) { oeffneBericht(Number(b.dataset.bericht)); return; }
     const a = b.dataset.a;
     if (a === 'zu') umschalten(false);
+    else if (a === 'bzu') schliesseBericht();
     else if (a === 'neu') aktualisiere(true);
     else if (a === 'zurueck' || a === 'vor' || a === 'heute') {
       let nr = z.angezeigt || z.aktuellerSpieltag || 1;
@@ -413,81 +447,79 @@
 
   function sterne(n) { n = Math.max(0, Math.min(5, n || 0)); return '★'.repeat(n) + '☆'.repeat(5 - n); }
 
-  function tippHtml(tp, st, klasse) {
-    if (!tp) return '';
-    let erg = '';
-    if (st.art === 'ende' && st.stand) {
-      const w = werte(tp.markt, st.stand.h, st.stand.a);
-      if (w) erg = `<span class="erg" title="${SYMBOL_TEXT[w]}">${SYMBOL[w]}</span>`;
-    } else if (st.art === 'live' && st.stand) {
-      const w = werte(tp.markt, st.stand.h, st.stand.a);
-      if (w) erg = `<span class="erg" title="Stand jetzt: ${SYMBOL_TEXT[w]}">⏳</span>`;
-    }
-    return `<div class="tipp ${klasse || ''}"><span>${klasse ? '↪' : '🎯'}</span><span class="t">${esc(tp.text)}</span>` +
-      (tp.quote ? `<span class="q">@ ${zahl(tp.quote)}</span>` : '') + erg + `</div>`;
+  function bewertung(markt, s) {
+    if (!markt || !s.stand || s.art === 'offen') return '';
+    const w = werte(markt, s.stand.h, s.stand.a);
+    if (!w) return '';
+    if (s.art === 'live') return `<span class="e" title="Stand jetzt: ${SYMBOL_TEXT[w]}">${w === 'gewonnen' ? '🟢' : w === 'verloren' ? '🔴' : '⚪'}</span>`;
+    return `<span class="e" title="${SYMBOL_TEXT[w]}">${SYMBOL[w]}</span>`;
   }
 
-  function spielHtml(m, st) {
+  function teamHtml(t, seite) {
+    const r = rang(t.teamId);
+    const img = t.teamIconUrl ? `<img src="${esc(t.teamIconUrl)}" alt="">` : '';
+    const rr = r ? `<span class="r">${r}.</span>` : '';
+    const n = `<span class="n" title="${esc(t.teamName)}">${esc(name(t))}</span>`;
+    return seite === 'h' ? `<div class="team h">${rr}${n}${img}</div>` : `<div class="team">${img}${n}${rr}</div>`;
+  }
+
+  function getipptesFeld(markt) {
+    const m = String(markt || '').toUpperCase();
+    return { '1': '1', 'X': 'X', '2': '2', 'DNB1': '1', 'DNB2': '2' }[m] || null;
+  }
+
+  function karteHtml(m, st) {
     const s = status(m);
     const tp = tippZuSpiel(st, m.matchID);
-    const h = m.team1, a = m.team2;
-    const rh = rang(h.teamId), ra = rang(a.teamId);
-    let mitte;
-    if (s.art === 'offen') mitte = `<div class="stand" style="font-size:12px;color:#9fb0c8">–:–</div>`;
-    else mitte = `<div class="stand ${s.art === 'live' ? 'live' : ''}">${s.stand ? s.stand.h + ':' + s.stand.a : '–:–'}${s.art === 'live' ? `<span class="min">LIVE ${s.minute}</span>` : ''}</div>`;
-    let html = `<div class="spiel"><div class="zeile">
-      <div class="zeit">${zeitText(anstoss(m))}</div>
-      <div class="team r"><span>${esc(name(h))}</span>${rh ? `<span class="rang">${rh}.</span>` : ''}${h.teamIconUrl ? `<img src="${esc(h.teamIconUrl)}" alt="">` : ''}</div>
-      ${mitte}
-      <div class="team">${a.teamIconUrl ? `<img src="${esc(a.teamIconUrl)}" alt="">` : ''}${ra ? `<span class="rang">${ra}.</span>` : ''}<span>${esc(name(a))}</span></div>
-    </div>`;
-    if (tp) {
-      const w = tp.wahrsch || {};
-      if (w['1'] != null) {
-        html += `<div class="balken"><i class="b1" style="width:${w['1']}%"></i><i class="bx" style="width:${w['X']}%"></i><i class="b2" style="width:${w['2']}%"></i></div>
-          <div class="prozent"><span>Heim ${Math.round(w['1'])} %</span><span>Remis ${Math.round(w['X'])} %</span><span>Gast ${Math.round(w['2'])} %</span></div>`;
-      }
-      const q = tp.quoten || {};
-      html += `<div class="quoten"><div><small>1</small>${zahl(q['1'])}</div><div><small>X</small>${zahl(q['X'])}</div><div><small>2</small>${zahl(q['2'])}</div></div>`;
-      html += tippHtml(tp.tipp, s, '');
-      html += tippHtml(tp.alt, s, 'alt');
-      const neuUpd = (tp.updates || []).length;
-      html += `<div class="mehr" data-auf="${m.matchID}">${z.aufgeklappt[m.matchID] ? '▾' : '▸'} Bewertung, Ausfälle${neuUpd ? ' & Updates (' + neuUpd + ')' : ''} · <span class="sterne" title="Sicherheit">${sterne(tp.sicherheit)}</span></div>`;
-      const au = tp.ausfaelle || {};
-      const liste = arr => (arr && arr.length) ? '<ul>' + arr.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<div style="color:#7f93b0">keine aktuellen Angaben</div>';
-      html += `<div class="details ${z.aufgeklappt[m.matchID] ? 'an' : ''}">
-        <h4>Bewertung</h4><div>${esc(tp.analyse)}</div>
-        <h4>Ausfälle ${esc(name(h))}</h4>${liste(au.heim)}
-        <h4>Ausfälle ${esc(name(a))}</h4>${liste(au.gast)}
-        ${(tp.updates || []).length ? '<h4>Updates</h4>' + tp.updates.map(u => `<div class="upd"><b>${esc(u.datum)}</b> ${esc(u.text)}</div>`).join('') : ''}
-      </div>`;
-    } else {
-      html += `<div class="hinweis" style="margin:6px 0 0">Noch keine Tipps für dieses Spiel.</div>`;
+    const d = anstoss(m);
+    let chip = '';
+    if (s.art === 'live') chip = `<span class="chip live">LIVE ${s.minute}</span>`;
+    else if (s.art === 'ende') chip = `<span class="chip ende">Ende</span>`;
+    else if (tp) chip = `<span class="sterne" title="Sicherheit des Tipps">${sterne(tp.sicherheit)}</span>`;
+    const erg = s.art === 'offen'
+      ? `<div class="ergebnis offen">${zeitText(d)}</div>`
+      : `<div class="ergebnis ${s.art === 'live' ? 'live' : ''}">${s.stand ? s.stand.h + ':' + s.stand.a : '–:–'}</div>`;
+    let html = `<div class="karte ${s.art === 'live' ? 'live' : ''}">
+      <div class="k-oben"><span>${tagText(d)}${s.art === 'offen' ? '' : ' · ' + zeitText(d) + ' Uhr'}</span>${chip}</div>
+      <div class="paarung">${teamHtml(m.team1, 'h')}${erg}${teamHtml(m.team2, 'g')}</div>`;
+    if (!tp) return html + `<div class="leer">Noch keine Tipps für dieses Spiel.</div></div>`;
+    const w = tp.wahrsch || {};
+    if (w['1'] != null) {
+      html += `<div><div class="balken"><i class="b1" style="width:${w['1']}%"></i><i class="bx" style="width:${w['X']}%"></i><i class="b2" style="width:${w['2']}%"></i></div>
+        <div class="prozent"><span>Heim ${Math.round(w['1'])} %</span><span>Remis ${Math.round(w['X'])} %</span><span>Gast ${Math.round(w['2'])} %</span></div></div>`;
     }
+    const q = tp.quoten || {}, gf = getipptesFeld(tp.tipp && tp.tipp.markt);
+    html += `<div class="quoten">${['1', 'X', '2'].map(k => `<div class="${gf === k ? 'getippt' : ''}"><small>${k}</small>${zahl(q[k])}</div>`).join('')}</div>`;
+    if (tp.tipp) {
+      html += `<div class="tipp"><span>🎯</span><span class="t" title="${esc(tp.tipp.text)}">${esc(tp.tipp.text)}</span>${tp.tipp.quote ? `<span class="q">@ ${zahl(tp.tipp.quote)}</span>` : ''}${bewertung(tp.tipp.markt, s)}</div>`;
+    }
+    if (tp.alt) {
+      html += `<div class="alt"><span>↪</span><span class="t" title="${esc(tp.alt.text)}">${esc(tp.alt.text)}</span>${tp.alt.quote ? `<span>@ ${zahl(tp.alt.quote)}</span>` : ''}${bewertung(tp.alt.markt, s)}</div>`;
+    }
+    const nu = (tp.updates || []).length;
+    html += `<button class="bericht-knopf" data-bericht="${m.matchID}">📋 Bericht${nu ? `<span class="upd-zahl">${nu} Update${nu > 1 ? 's' : ''}</span>` : ''}</button>`;
     return html + '</div>';
   }
 
   function kombiHtml(st, spiele) {
     const k = st && st.kombi;
     if (!k || !k.teile || !k.teile.length) return '';
-    let gesamt = 1, alleBewertet = true, alleRichtig = true, einerFalsch = false;
-    const zeilen = k.teile.map(t => {
+    let gesamt = 1, alleBewertet = true, einerFalsch = false;
+    const teile = k.teile.map(t => {
       const m = spiele.find(x => x.matchID === t.matchID);
       gesamt *= t.quote || 1;
       let sym = '⏳';
-      if (m) {
-        const s = status(m);
-        if (s.art === 'ende' && s.stand) {
-          const w = werte(t.markt, s.stand.h, s.stand.a);
-          sym = SYMBOL[w] || '?';
-          if (w === 'verloren') { einerFalsch = true; alleRichtig = false; }
-          if (w === 'zurueck') gesamt /= (t.quote || 1);
-        } else { alleBewertet = false; alleRichtig = false; }
-      } else { alleBewertet = false; alleRichtig = false; }
-      return `<div><span>${sym} ${esc(t.text)}</span><span>${zahl(t.quote)}</span></div>`;
+      const s = m ? status(m) : null;
+      if (s && s.art === 'ende' && s.stand) {
+        const w = werte(t.markt, s.stand.h, s.stand.a);
+        sym = SYMBOL[w] || '?';
+        if (w === 'verloren') einerFalsch = true;
+        if (w === 'zurueck') gesamt /= (t.quote || 1);
+      } else alleBewertet = false;
+      return `<span>${sym} ${esc(t.text)} <b>${zahl(t.quote)}</b></span>`;
     }).join('');
-    const ergebnis = einerFalsch ? ' · ❌ verloren' : (alleBewertet && alleRichtig ? ' · ✅ gewonnen' : '');
-    return `<div class="kombi"><b>🧩 ${esc(k.titel || 'Kombi')} · Gesamtquote ${zahl(gesamt)}${ergebnis}</b>${zeilen}</div>`;
+    const erg = einerFalsch ? ' ❌' : (alleBewertet ? ' ✅' : '');
+    return `<div class="kombi"><b>🧩 ${esc(k.titel || 'Kombi')} · Quote ${zahl(gesamt)}${erg}</b>${teile}</div>`;
   }
 
   function bilanzHtml(st, spiele) {
@@ -500,23 +532,60 @@
         if (w && w !== 'zurueck') { n++; if (w === 'gewonnen') r++; }
       }
     });
-    return n ? `<div class="bilanz">Bilanz Haupttipps: <b>${r} von ${n}</b> richtig</div>` : '';
+    return `<div class="bilanz">🎯 Bilanz: ${n ? r + ' von ' + n + ' richtig' : 'noch offen'}</div>`;
   }
 
   function tabelleHtml() {
     if (!z.tabelle.length) return '<div class="ohne">Tabelle nicht verfügbar.</div>';
     const ids = new Set((z.spiele[z.angezeigt] || []).flatMap(m => [m.team1.teamId, m.team2.teamId]));
-    return `<table><tr><th>#</th><th>Team</th><th>Sp</th><th>S-U-N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr>` +
+    return `<table><tr><th>#</th><th>Team</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th></tr>` +
       z.tabelle.map((t, i) => {
         const p = i + 1;
-        const kl = p <= 4 ? 'cl' : p <= 6 ? 'el' : p === 16 ? 'rel' : p >= 17 ? 'ab' : '';
-        return `<tr class="${kl}"><td>${p}</td><td>${esc(NAMEN[t.teamId] || t.shortName || t.teamName)}</td><td>${t.matches}</td><td>${t.won}-${t.draw}-${t.lost}</td><td>${t.goals}:${t.opponentGoals}</td><td>${t.goalDiff > 0 ? '+' : ''}${t.goalDiff}</td><td><b>${t.points}</b></td></tr>`;
+        const kl = (p <= 4 ? 'cl' : p <= 6 ? 'el' : p === 16 ? 'rel' : p >= 17 ? 'ab' : '');
+        return `<tr class="${kl}"><td>${p}</td><td>${t.teamIconUrl ? `<img src="${esc(t.teamIconUrl)}" alt="">` : ''}${esc(t.teamName)}</td><td>${t.matches}</td><td>${t.won}</td><td>${t.draw}</td><td>${t.lost}</td><td>${t.goals}:${t.opponentGoals}</td><td>${t.goalDiff > 0 ? '+' : ''}${t.goalDiff}</td><td><b>${t.points}</b></td></tr>`;
       }).join('') + '</table>';
+  }
+
+  // ---------- Bericht-Panel ----------
+  function oeffneBericht(matchID) { z.bericht = matchID; zeichneBericht(); }
+  function schliesseBericht() { z.bericht = null; schleier.classList.remove('an'); }
+
+  function zeichneBericht() {
+    if (z.bericht == null) { schleier.classList.remove('an'); return; }
+    const spiele = z.spiele[z.angezeigt] || [];
+    const m = spiele.find(x => x.matchID === z.bericht);
+    const tp = m && tippZuSpiel(tippsFuer(z.angezeigt), m.matchID);
+    if (!m || !tp) { schliesseBericht(); return; }
+    const s = status(m), h = m.team1, a = m.team2, d = anstoss(m);
+    const stand = s.stand ? ` ${s.stand.h}:${s.stand.a}${s.art === 'live' ? ' (live)' : ''}` : '';
+    const liste = arr => (arr && arr.length) ? '<ul>' + arr.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p style="color:#8ea2bf">keine aktuellen Angaben</p>';
+    const q = tp.quoten || {}, w = tp.wahrsch || {};
+    const zeileTipp = (lbl, t) => t ? `<div><span>${lbl}: <b>${esc(t.text)}</b></span><span>${t.quote ? '@ ' + zahl(t.quote) : ''} ${bewertung(t.markt, s)}</span></div>` : '';
+    berichtBox.innerHTML = `
+      <div class="b-kopf">
+        ${h.teamIconUrl ? `<img src="${esc(h.teamIconUrl)}" alt="">` : ''}
+        <span class="titel">${esc(h.teamName)} – ${esc(a.teamName)}${esc(stand)}</span>
+        ${a.teamIconUrl ? `<img src="${esc(a.teamIconUrl)}" alt="">` : ''}
+        <button class="kb" data-a="bzu" title="Schließen (Esc)">✕</button>
+      </div>
+      <div class="b-inhalt">
+        <div class="b-box"><h3>Bewertung · ${tagText(d)} ${zeitText(d)} Uhr · Sicherheit <span class="sterne">${sterne(tp.sicherheit)}</span></h3><p>${esc(tp.analyse)}</p></div>
+        <div class="b-box zeilen"><h3>Tipps & Quoten</h3>
+          ${zeileTipp('🎯 Haupttipp', tp.tipp)}${zeileTipp('↪ Alternative', tp.alt)}
+          <div><span>Quoten 1 / X / 2</span><span>${zahl(q['1'])} / ${zahl(q['X'])} / ${zahl(q['2'])}</span></div>
+          ${w['1'] != null ? `<div><span>Wahrscheinlichkeit</span><span>${Math.round(w['1'])} % / ${Math.round(w['X'])} % / ${Math.round(w['2'])} %</span></div>` : ''}
+        </div>
+        <div class="b-box"><h3>Ausfälle ${esc(name(h))}</h3>${liste((tp.ausfaelle || {}).heim)}</div>
+        <div class="b-box"><h3>Ausfälle ${esc(name(a))}</h3>${liste((tp.ausfaelle || {}).gast)}</div>
+        ${(tp.updates || []).length ? `<div class="b-box b-voll"><h3>Updates aus den täglichen Checks</h3>${tp.updates.map(u => `<div class="upd"><b>${esc(u.datum)}</b> ${esc(u.text)}</div>`).join('')}</div>` : ''}
+      </div>`;
+    schleier.classList.add('an');
+    versteckeKaputteBilder();
   }
 
   function zeichneKnopf() {
     const nr = z.aktuellerSpieltag;
-    $('.ktext').textContent = nr ? 'BL · ' + nr + '.' : 'BL';
+    $('.ktext').textContent = nr ? 'BL · ' + nr + '. Spieltag' : 'BL';
     const spiele = z.spiele[nr] || [];
     $('.punkt').classList.toggle('an', spiele.some(m => status(m).art === 'live'));
     const gesehen = sp.get('gesehenStand', '');
@@ -526,36 +595,48 @@
   function zeichne() {
     zeichneKnopf();
     panel.classList.toggle('an', z.offen);
+    knopf.classList.toggle('weg', z.offen);
     if (!z.offen) return;
     wurzel.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('aktiv', b.dataset.tab === z.tab));
     const nr = z.angezeigt;
+    const st = tippsFuer(nr);
     $('.titel').textContent = nr ? nr + '. Spieltag' + (nr === z.aktuellerSpieltag ? ' · nächster' : '') : 'Bundesliga';
     $('[data-a="zurueck"]').disabled = !nr || nr <= 1;
     $('[data-a="vor"]').disabled = !nr || nr >= 34;
-    let html = z.fehler ? `<div class="fehler">${esc(z.fehler)}</div>` : '';
-    if (z.tab === 'tabelle') html += tabelleHtml();
-    else {
-      const spiele = z.spiele[nr] || [];
-      const st = tippsFuer(nr);
-      if (st && st.hinweis) html += `<div class="hinweis">${esc(st.hinweis)}</div>`;
-      if (!st && spiele.length) html += (z.aktuellerSpieltag && nr < z.aktuellerSpieltag)
-        ? `<div class="ohne">Für den ${nr}. Spieltag wurden keine Tipps erstellt.</div>`
-        : `<div class="ohne">Für den ${nr}. Spieltag gibt es noch keine Tipps.<br>Sie erscheinen hier automatisch, sobald Claude sie erstellt hat.</div>`;
+    $('[data-a="heute"]').disabled = !z.aktuellerSpieltag || nr === z.aktuellerSpieltag;
+    $('.stand-tipps').innerHTML = z.tipps && z.tipps.standText ? `Tipps vom ${esc(z.tipps.standText)}<br>Quelle: ${esc(z.tippsQuelle)}` : '';
+
+    const spiele = z.spiele[nr] || [];
+    let l = z.fehler ? `<div class="fehler">⚠ ${esc(z.fehler)}</div>` : '';
+    if (z.tab === 'spiele') l += kombiHtml(st, spiele) + (st ? bilanzHtml(st, spiele) : '');
+    leiste.innerHTML = l;
+    leiste.style.display = l ? 'flex' : 'none';
+
+    let html;
+    if (z.tab === 'tabelle') {
+      html = tabelleHtml() + `<div class="legende"><span><i style="background:#3a86ff"></i>Champions League</span><span><i style="background:#f4a261"></i>Europa League</span><span><i style="background:#ffb703"></i>Relegation</span><span><i style="background:#e5383b"></i>Abstieg</span></div>`;
+      inhalt.innerHTML = `<div style="height:calc(100% - 2em)">${html}</div>`;
+    } else {
+      html = '<div class="raster">';
       if (!spiele.length) html += `<div class="ohne">Keine Spieldaten geladen.</div>`;
-      let tagAlt = '';
-      spiele.forEach(m => {
-        const d = anstoss(m), tk = tagSchluessel(d);
-        if (tk !== tagAlt) { html += `<div class="tag">${tagText(d)}</div>`; tagAlt = tk; }
-        html += spielHtml(m, st);
-      });
-      html += kombiHtml(st, spiele);
-      html += bilanzHtml(st, spiele);
+      else if (!st) html += (z.aktuellerSpieltag && nr < z.aktuellerSpieltag)
+        ? `<div class="ohne">Für den ${nr}. Spieltag wurden keine Tipps erstellt.</div>`
+        : `<div class="ohne">Für den ${nr}. Spieltag gibt es noch keine Tipps – sie erscheinen hier automatisch, sobald Claude sie erstellt hat.</div>`;
+      spiele.forEach(m => { html += karteHtml(m, st); });
+      inhalt.innerHTML = html + '</div>';
     }
-    inhalt.innerHTML = html;
-    $('.f1').textContent = z.tipps && z.tipps.standText ? 'Tipps: ' + z.tipps.standText + ' (' + z.tippsQuelle + ')' : 'Tipps: –';
-    $('.f2').textContent = (z.letzteAktualisierung ? 'Daten ' + zeitText(z.letzteAktualisierung) + ' · ' : '') + 'v' + VERSION;
+    $('.f1').textContent = st && st.hinweis ? st.hinweis : 'Daten: OpenLigaDB';
+    $('.f2').textContent = (z.letzteAktualisierung ? 'aktualisiert ' + zeitText(z.letzteAktualisierung) + ' Uhr · ' : '') + 'v' + VERSION;
+    if (z.bericht != null) zeichneBericht();
+    versteckeKaputteBilder();
   }
 
+  function versteckeKaputteBilder() {
+    wurzel.querySelectorAll('img').forEach(i => {
+      if (i.dataset.g) return; i.dataset.g = '1';
+      i.addEventListener('error', () => { i.style.visibility = 'hidden'; });
+    });
+  }
   // ---------- Zeitplan ----------
   let timer = null, tippsTimer = null;
   function plane() {
