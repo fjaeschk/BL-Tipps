@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.2.0
+// @version      2026.2.1
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.2.0';
+  const VERSION = '2026.2.1';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -285,7 +285,7 @@
     .paarung{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.5em}
     .team{display:flex;align-items:center;gap:.45em;min-width:0}
     .team.h{justify-content:flex-end;text-align:right}
-    .team img{width:2.1em;height:2.1em;object-fit:contain;flex:0 0 auto}
+    .team img{width:min(3.4em,5vh);height:min(3.4em,5vh);object-fit:contain;flex:0 0 auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
     .team .n{font-size:1.2em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .team .r{font-size:.8em;color:#8ea2bf;flex:0 0 auto}
     .ergebnis{font-size:1.9em;font-weight:800;min-width:2.6em;text-align:center}
@@ -309,13 +309,14 @@
     .bericht-knopf:hover{background:#30507f}
     .bericht-knopf .upd-zahl{background:#f4c430;color:#111;border-radius:1em;padding:0 .45em;margin-left:.4em;font-size:.85em}
     .leer{font-size:.95em;color:#8ea2bf;text-align:center;padding:.4em}
+    @media (max-height:900px){.karte{gap:.2em;padding:.45em .7em}.tipp{padding:.28em .6em}.quoten div{padding:.1em 0}.bericht-knopf{padding:.22em}}
     .ohne{grid-column:1/-1;background:#17243a;border:1px dashed #3a4f6e;border-radius:.8em;padding:1.2em;text-align:center;color:#9fb0c8;font-size:1.1em}
 
     table{width:100%;height:100%;border-collapse:collapse;font-size:1.05em;color:#e8edf5}
     th{color:#8ea2bf;font-weight:600;text-align:right;padding:.2em .6em;border-bottom:2px solid #2b3d5c}
     th:nth-child(2),td:nth-child(2){text-align:left}
     td{padding:.15em .6em;text-align:right;border-bottom:1px solid #1b2840}
-    td img{width:1.5em;height:1.5em;object-fit:contain;vertical-align:middle;margin-right:.5em}
+    td img{width:1.9em;height:1.9em;object-fit:contain;vertical-align:middle;margin-right:.5em}
     tr.dabei td{background:#162a47}
     tr.cl td:first-child{box-shadow:inset 4px 0 #3a86ff}
     tr.el td:first-child{box-shadow:inset 4px 0 #f4a261}
@@ -331,7 +332,7 @@
     .bericht{width:min(1000px,86vw);max-height:88%;display:flex;flex-direction:column;background:#111c2f;border:2px solid #3a6bb0;border-radius:14px;box-shadow:0 14px 50px rgba(0,0,0,.6);overflow:hidden}
     .b-kopf{display:flex;align-items:center;gap:.7em;padding:.7em 1em;background:#16233a}
     .b-kopf .titel{flex:1;font-size:1.35em;font-weight:800}
-    .b-kopf img{width:1.8em;height:1.8em;object-fit:contain}
+    .b-kopf img{width:3em;height:3em;object-fit:contain}
     .b-inhalt{padding:1em 1.1em;overflow:auto;display:grid;grid-template-columns:1.25fr 1fr;gap:1em 1.4em}
     .b-inhalt h3{margin:0 0 .4em;font-size:.85em;text-transform:uppercase;letter-spacing:.05em;color:#8ea2bf}
     .b-inhalt p{margin:0;line-height:1.5}
@@ -532,7 +533,7 @@
         if (w && w !== 'zurueck') { n++; if (w === 'gewonnen') r++; }
       }
     });
-    return `<div class="bilanz">🎯 Bilanz: ${n ? r + ' von ' + n + ' richtig' : 'noch offen'}</div>`;
+    return `<div class="bilanz" title="Wie viele Haupttipps bei beendeten Spielen richtig waren">🎯 ${n ? 'Tipps: ' + r + ' von ' + n + ' richtig' : 'Tipps: noch kein Spiel beendet'}</div>`;
   }
 
   function tabelleHtml() {
