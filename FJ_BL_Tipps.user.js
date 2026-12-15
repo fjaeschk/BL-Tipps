@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.3.0
+// @version      2026.3.1
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.3.0';
+  const VERSION = '2026.3.1';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -332,7 +332,7 @@
     .legende{display:flex;gap:1.2em;font-size:.8em;color:#9fb0c8;margin-top:.4em}
     .legende i{display:inline-block;width:.8em;height:.8em;border-radius:.2em;margin-right:.35em;vertical-align:-.05em}
 
-    .fuss{flex:0 0 auto;padding:.4em .9em;font-size:.78em;color:#7f93b0;background:#0a111d;border-top:1px solid #22324d;display:flex;justify-content:space-between;gap:1em}
+    .fuss{flex:0 0 auto;padding:.4em .9em;font-size:.78em;color:#7f93b0;background:#0a111d;border-top:1px solid #22324d;display:flex;justify-content:flex-end;gap:1em}
 
     .schleier{position:absolute;inset:0;background:rgba(5,10,20,.65);display:none;align-items:center;justify-content:center;z-index:5}
     .schleier.an{display:flex}
@@ -666,7 +666,7 @@
 
     const spiele = z.spiele[nr] || [];
     let l = z.fehler ? `<div class="fehler">⚠ ${esc(z.fehler)}</div>` : '';
-    if (z.tab === 'spiele') l += kombiHtml(st, spiele) + (st ? bilanzHtml(st, spiele) : '');
+    if (z.tab === 'spiele') l += kombiHtml(st, spiele);
     leiste.innerHTML = l;
     leiste.style.display = l ? 'flex' : 'none';
 
@@ -683,7 +683,7 @@
       spiele.forEach(m => { html += karteHtml(m, st); });
       inhalt.innerHTML = html + '</div>';
     }
-    $('.f1').textContent = st && st.hinweis ? st.hinweis : 'Daten: OpenLigaDB';
+    $('.f1').textContent = '';
     $('.f2').textContent = (z.letzteAktualisierung ? 'aktualisiert ' + zeitText(z.letzteAktualisierung) + ' Uhr · ' : '') + 'v' + VERSION;
     if (z.bericht != null) zeichneBericht();
     versteckeKaputteBilder();
