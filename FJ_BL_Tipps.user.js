@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.4.4
+// @version      2026.4.5
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps, dazu Tabelle als 4K-Hintergrundbild auf Knopfdruck (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -24,7 +24,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.4.4';
+  const VERSION = '2026.4.5';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -332,7 +332,8 @@
     .quoten{display:flex;gap:.4em}
     .quoten div{flex:1;text-align:center;background:#0f1828;border-radius:.4em;padding:.12em 0;font-weight:600}
     .quoten small{color:#7f93b0;margin-right:.35em;font-weight:400}
-    .quoten .getippt{outline:2px solid #3fae6f}
+    .quoten .getippt{outline:2px solid #3fae6f;background:#1f3b2c;cursor:help;font-weight:700}
+    .quoten .e{margin-left:.35em;font-size:1em}
     .geschaetzt{color:#9fb0c8;font-style:italic;font-weight:500}
     .tipp{display:flex;align-items:center;gap:.5em;padding:.32em .65em;border-radius:.55em;background:#1f3b2c;border:1px solid #2f6b4a;font-size:1.08em}
     .tipp .t{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -530,8 +531,15 @@
         <div class="prozent"><span>Heim ${Math.round(w['1'])} %</span><span>Remis ${Math.round(w['X'])} %</span><span>Gast ${Math.round(w['2'])} %</span></div></div>`;
     }
     const q = tp.quoten || {}, gf = getipptesFeld(tp.tipp && tp.tipp.markt);
-    html += `<div class="quoten">${['1', 'X', '2'].map(k => `<div class="${gf === k ? 'getippt' : ''}"${q[k] == null && w[k] ? ' title="Keine Buchmacher-Quote gefunden – faire Quote aus der Wahrscheinlichkeit berechnet"' : ''}><small>${k}</small>${quoteText(q[k], w[k])}</div>`).join('')}</div>`;
-    if (tp.tipp) {
+    // Reiner 1/X/2-Tipp: nur das Quotenfeld markieren, Tipp steht als Tooltip daran (keine eigene Zeile)
+    const nurFeld = !!(tp.tipp && ['1', 'X', '2'].includes(String(tp.tipp.markt).toUpperCase()));
+    html += `<div class="quoten">${['1', 'X', '2'].map(k => {
+      const getippt = gf === k;
+      let titel = q[k] == null && w[k] ? 'Keine Buchmacher-Quote gefunden – faire Quote aus der Wahrscheinlichkeit berechnet' : '';
+      if (getippt) titel = '🎯 Tipp: ' + tp.tipp.text + (tp.tipp.quote ? ' @ ' + zahl(tp.tipp.quote) : '') + (titel ? '\n' + titel : '');
+      return `<div class="${getippt ? 'getippt' : ''}"${titel ? ` title="${esc(titel)}"` : ''}><small>${k}</small>${quoteText(q[k], w[k])}${getippt && nurFeld ? bewertung(tp.tipp.markt, s) : ''}</div>`;
+    }).join('')}</div>`;
+    if (tp.tipp && !nurFeld) {
       html += `<div class="tipp"><span>🎯</span><span class="t" title="${esc(tp.tipp.text)}">${esc(tp.tipp.text)}</span>${tp.tipp.quote ? `<span class="q">@ ${zahl(tp.tipp.quote)}</span>` : ''}${bewertung(tp.tipp.markt, s)}</div>`;
     }
     if (tp.alt) {
