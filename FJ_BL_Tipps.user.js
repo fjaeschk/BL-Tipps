@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.4.3
+// @version      2026.4.4
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps, dazu Tabelle als 4K-Hintergrundbild auf Knopfdruck (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -24,7 +24,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.4.3';
+  const VERSION = '2026.4.4';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -314,14 +314,17 @@
     .wappen{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:50%;
       background:radial-gradient(circle at 35% 30%,#ffffff,#dfe6f0);box-shadow:0 1px 4px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.6)}
     .wappen img{display:block;object-fit:contain}
-    .team .wappen{width:min(3.4em,5vh);height:min(3.4em,5vh)}
+    .team .wappen{width:min(3.8em,5.6vh);height:min(3.8em,5.6vh)}
     .team .wappen img{width:76%;height:76%}
     .team .n{font-size:1.2em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
     .team .n.zweizeilig{white-space:normal;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-overflow:clip}
     .team .r{font-size:.8em;color:#8ea2bf;flex:0 0 auto}
-    .ergebnis{font-size:1.9em;font-weight:800;min-width:2.6em;text-align:center}
+    .mitte{display:flex;flex-direction:column;align-items:center;gap:.1em;min-width:4.6em}
+    .m-datum{font-size:.82em;color:#9fb0c8;white-space:nowrap}
+    .mitte .chip{font-size:.75em}
+    .ergebnis{font-size:1.9em;font-weight:800;line-height:1.05;text-align:center}
     .ergebnis.live{color:#ff6b6e}
-    .ergebnis.offen{font-size:1.2em;color:#7f93b0}
+    .ergebnis.offen{font-size:1.35em;color:#8ea2bf}
     .balken{display:flex;height:.55em;border-radius:.3em;overflow:hidden}
     .balken i{display:block}
     .b1{background:#3a86ff}.bx{background:#8d99ae}.b2{background:#ef476f}
@@ -510,15 +513,15 @@
     const s = status(m);
     const tp = tippZuSpiel(st, m.matchID);
     const d = anstoss(m);
+    // Mitte: Datum oben, darunter Anstoßzeit bzw. Ergebnis, bei Live/Ende ein kleiner Hinweis
     let chip = '';
     if (s.art === 'live') chip = `<span class="chip live">LIVE ${s.minute}</span>`;
     else if (s.art === 'ende') chip = `<span class="chip ende">Ende</span>`;
-    else if (tp) chip = `<span class="sterne" title="Sicherheit des Tipps">${sterne(tp.sicherheit)}</span>`;
-    const erg = s.art === 'offen'
+    const wert = s.art === 'offen'
       ? `<div class="ergebnis offen">${zeitText(d)}</div>`
       : `<div class="ergebnis ${s.art === 'live' ? 'live' : ''}">${s.stand ? s.stand.h + ':' + s.stand.a : '–:–'}</div>`;
+    const erg = `<div class="mitte"><div class="m-datum">${tagText(d)}${s.art === 'offen' ? '' : ' · ' + zeitText(d)}</div>${wert}${chip}</div>`;
     let html = `<div class="karte ${s.art === 'live' ? 'live' : ''}">
-      <div class="k-oben"><span>${tagText(d)}${s.art === 'offen' ? '' : ' · ' + zeitText(d) + ' Uhr'}</span>${chip}</div>
       <div class="paarung">${teamHtml(m.team1, 'h')}${erg}${teamHtml(m.team2, 'g')}</div>`;
     if (!tp) return html + `<div class="leer">Noch keine Tipps für dieses Spiel.</div></div>`;
     const w = tp.wahrsch || {};
