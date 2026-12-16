@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.4.0
+// @version      2026.4.1
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps, dazu Tabelle als 4K-Hintergrundbild auf Knopfdruck (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -13,6 +13,10 @@
 // @grant        GM_registerMenuCommand
 // @connect      api.openligadb.de
 // @connect      raw.githubusercontent.com
+// @connect      upload.wikimedia.org
+// @connect      i.imgur.com
+// @connect      assets.dfb.de
+// @connect      *
 // @updateURL    https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/FJ_BL_Tipps.user.js
 // @downloadURL  https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/FJ_BL_Tipps.user.js
 // ==/UserScript==
@@ -20,7 +24,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.4.0';
+  const VERSION = '2026.4.1';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -847,6 +851,68 @@
     const c = cv.getContext('2d'); c.scale(skala, skala); return { cv, c };
   }
 
+
+  // ---- Original-Wappen fürs Bild laden (über GM_xmlhttpRequest, damit das Bild speicherbar bleibt) ----
+  let wappenBilder = new Map();
+  function rasterUrl(u) {
+    const m = /^(https:\/\/upload\.wikimedia\.org\/wikipedia\/[^/]+)\/([0-9a-f])\/([0-9a-f]{2})\/([^/?]+\.svg)$/i.exec(u || '');
+    return m ? `${m[1]}/thumb/${m[2]}/${m[3]}/${m[4]}/500px-${m[4]}.png` : u;
+  }
+  function holeBlob(url) {
+    return new Promise((ok, fehler) => {
+      GM_xmlhttpRequest({
+        method: 'GET', url, responseType: 'blob', timeout: 20000,
+        onload: r => (r.status >= 200 && r.status < 300 && r.response) ? ok(r.response) : fehler(new Error('HTTP ' + r.status)),
+        onerror: () => fehler(new Error('Netzwerkfehler')), ontimeout: () => fehler(new Error('Zeitüberschreitung'))
+      });
+    });
+  }
+  const blobZuDataUrl = b => new Promise((ok, f) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = f; r.readAsDataURL(b); });
+  function dataUrlZuBlob(d) {
+    const [kopf, daten] = d.split(','), typ = (kopf.match(/data:([^;]+)/) || [])[1] || 'image/png';
+    const bin = atob(daten), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    return new Blob([buf], { type: typ });
+  }
+  async function ladeWappenBild(url) {
+    const schluessel = 'wappenCache_' + url;
+    const cache = sp.get(schluessel, null);
+    if (cache) { try { return await createImageBitmap(dataUrlZuBlob(cache)); } catch (e) { /* neu laden */ } }
+    let blob;
+    try { blob = await holeBlob(url); }
+    catch (e) { await new Promise(r => setTimeout(r, 1500)); blob = await holeBlob(url); }
+    const bild = await createImageBitmap(blob);
+    try { sp.set(schluessel, await blobZuDataUrl(blob)); } catch (e) { /* Cache optional */ }
+    return bild;
+  }
+  async function ladeAlleWappen(teams) {
+    const map = new Map();
+    for (const t of teams) {
+      if (map.has(t.teamId)) continue;
+      const u = rasterUrl(wappenUrl(t));
+      if (!u) continue;
+      try { map.set(t.teamId, await ladeWappenBild(u)); } catch (e) { /* Ersatz: Abzeichen */ }
+    }
+    return map;
+  }
+  // Original-Wappen auf leuchtender Glasscheibe; ohne Bild: neutrales Abzeichen
+  function wappenZeichnen(c, cx, cy, w, h, t) {
+    const bild = wappenBilder.get(t.teamId);
+    if (!bild) { abzeichen(c, cx, cy, w, h, t); return; }
+    const r = Math.max(w, h) / 2;
+    c.save();
+    c.shadowColor = 'rgba(0,229,255,.55)'; c.shadowBlur = r * 0.6;
+    const g = c.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d5deea');
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = g; c.fill();
+    c.shadowBlur = 0; c.lineWidth = Math.max(1, r * 0.08); c.strokeStyle = 'rgba(0,229,255,.8)'; c.stroke();
+    const max = r * 1.5, sk = Math.min(max / bild.width, max / bild.height);
+    const bw = bild.width * sk, bh = bild.height * sk;
+    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = r * 0.15; c.shadowOffsetY = r * 0.05;
+    c.drawImage(bild, cx - bw / 2, cy - bh / 2, bw, bh);
+    c.restore();
+  }
+
   async function ladeFormDaten() {
     const akt = z.aktuellerSpieltag || 1;
     const nrs = [];
@@ -868,6 +934,7 @@
     await ladeSchriften();
     if (!z.tabelle.length) await ladeTabelle();
     const form = await ladeFormDaten();
+    wappenBilder = await ladeAlleWappen([...z.tabelle, ...(z.spiele[z.aktuellerSpieltag] || []).flatMap(m => [m.team1, m.team2])]);
     const tab = z.tabelle, S = 2, W = 1920, H = 1080;
     const naechste = (z.spiele[z.aktuellerSpieltag] || []).slice();
     const spieltag = Math.max(...tab.map(t => t.matches));
@@ -956,7 +1023,7 @@
       if (zf) { t.save(); t.shadowColor = zf; t.shadowBlur = 12; t.fillStyle = zf; rrect(t, 22, y + 6, 6, zh - 12, 3); t.fill(); t.restore(); }
       t.save(); t.font = '26px Orb900, sans-serif'; t.textAlign = 'center'; t.fillStyle = '#fff'; t.shadowColor = zf || '#5ab8ff'; t.shadowBlur = 10;
       t.fillText(String(p), mitte(0), my + 1); t.restore();
-      abzeichen(t, mitte(1), my, 34, 38, tm);
+      wappenZeichnen(t, mitte(1), my, 38, 38, tm);
       t.save(); t.font = '28px Raj700, sans-serif'; t.textAlign = 'left'; t.fillStyle = '#e8f4ff'; t.shadowColor = 'rgba(0,0,0,.6)'; t.shadowOffsetY = 2;
       t.fillText(kuerze(t, langName(tm), spalten[2] - 10), sx[2] + 6, my + 1); t.restore();
       t.font = '25px Raj600, sans-serif'; t.textAlign = 'center'; t.fillStyle = '#cfe6ff';
@@ -1006,7 +1073,7 @@
     };
     const fuehrer = tab[0];
     const k1 = karte('TABELLENFÜHRER', 150, (kc, KW) => {
-      abzeichen(kc, 52, 92, 56, 62, fuehrer);
+      wappenZeichnen(kc, 52, 92, 62, 62, fuehrer);
       kc.font = '32px Raj700, sans-serif'; kc.fillStyle = '#e8f4ff'; kc.textBaseline = 'middle'; kc.textAlign = 'left';
       const nm = langName(fuehrer).split(' '); const z1 = nm.length > 1 ? nm.slice(0, -1).join(' ') : nm[0], z2 = nm.length > 1 ? nm[nm.length - 1] : '';
       kc.fillText(kuerze(kc, z1, 220), 92, z2 ? 74 : 88); if (z2) kc.fillText(kuerze(kc, z2, 220), 92, 106);
@@ -1040,9 +1107,9 @@
         kc.fillText(d.toLocaleDateString('de-DE', { timeZone: TZ, day: '2-digit', month: '2-digit' }) + ' · ' + zeitText(d), 44, y);
         kc.font = '16px Orb700, sans-serif'; kc.fillStyle = '#e8f4ff';
         kc.textAlign = 'right'; kc.fillText(vereinsInfo(m.team1).code, 230, y);
-        abzeichen(kc, 258, y, 30, 33, m.team1);
+        wappenZeichnen(kc, 258, y, 32, 32, m.team1);
         kc.save(); kc.font = '12px Orb900, sans-serif'; kc.fillStyle = '#ff5be0'; kc.textAlign = 'center'; kc.shadowColor = 'rgba(255,43,214,.9)'; kc.shadowBlur = 8; kc.fillText('VS', 300, y); kc.restore();
-        abzeichen(kc, 342, y, 30, 33, m.team2);
+        wappenZeichnen(kc, 342, y, 32, 32, m.team2);
         kc.textAlign = 'left'; kc.fillStyle = '#e8f4ff'; kc.font = '16px Orb700, sans-serif'; kc.fillText(vereinsInfo(m.team2).code, 370, y);
         if (i < naechste.length - 1) { kc.fillStyle = 'rgba(255,255,255,.07)'; kc.fillRect(18, y + 19, 464, 1); }
       });
