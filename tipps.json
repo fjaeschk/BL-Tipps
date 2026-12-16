@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "stand": "2026-12-15T19:30:00+01:00",
-  "standText": "15.12.2026, 19:30 Uhr",
+  "stand": "2026-12-16T01:45:00+01:00",
+  "standText": "16.12.2026, 01:45 Uhr",
   "saison": 2026,
   "spieltage": {
     "14": {
@@ -50,6 +50,11 @@
               "datum": "15.12.",
               "text": "Kimmich bleibt gesperrt (Einspruch abgelehnt). Olise/Urbig: Klarheit erst bei der PK am Donnerstag."
             }
+          ],
+          "ergebnisse": [
+            "2:1",
+            "3:1",
+            "1:1"
           ]
         },
         {
@@ -87,6 +92,11 @@
               "datum": "15.12.",
               "text": "Medinas Sperre laut Sportschau verkürzt – Rückkehr am Samstag möglich, noch nicht bestätigt."
             }
+          ],
+          "ergebnisse": [
+            "2:0",
+            "2:1",
+            "3:1"
           ]
         },
         {
@@ -120,7 +130,12 @@
             ]
           },
           "analyse": "Augsburg hat in allen 13 Ligaspielen getroffen. Paderborn hat auswärts noch nicht gewonnen (2 Tore in 6 Spielen) und in Augsburg noch nie. Risiko: Augsburgs Schwäche bei Standards. Sicherster Tipp des Spieltags.",
-          "updates": []
+          "updates": [],
+          "ergebnisse": [
+            "2:0",
+            "2:1",
+            "1:0"
+          ]
         },
         {
           "matchID": 83278,
@@ -161,6 +176,11 @@
               "datum": "15.12.",
               "text": "Köln plant Schwäbe trotz Rückenproblemen fest ein."
             }
+          ],
+          "ergebnisse": [
+            "1:1",
+            "1:2",
+            "0:1"
           ]
         },
         {
@@ -201,7 +221,12 @@
             ]
           },
           "analyse": "Elversberg holte zu Hause 12 von 18 Punkten (17 Tore) und gewann zuletzt 5:2 und 4:1. Der HSV hat die zweitschwächste Offensive und auswärts 6:18 Tore, dazu fehlt die halbe Abwehr.",
-          "updates": []
+          "updates": [],
+          "ergebnisse": [
+            "2:1",
+            "2:0",
+            "1:1"
+          ]
         },
         {
           "matchID": 83274,
@@ -242,6 +267,11 @@
               "datum": "15.12.",
               "text": "Kobel-Ausfall offiziell bestätigt, Meyer steht im Tor."
             }
+          ],
+          "ergebnisse": [
+            "2:2",
+            "1:2",
+            "2:1"
           ]
         },
         {
@@ -277,6 +307,11 @@
               "datum": "15.12.",
               "text": "Beste Quoten im Anbieter-Vergleich (Oddspedia): 2,20 / 4,00 / 3,23."
             }
+          ],
+          "ergebnisse": [
+            "2:1",
+            "1:1",
+            "2:0"
           ]
         },
         {
@@ -303,7 +338,12 @@
             "gast": []
           },
           "analyse": "Union ist Vorletzter mit 1 Sieg und 11:32 Toren. Hoffenheim kommt mit Rückenwind vom 3:1 gegen Bayern. In den direkten Duellen fallen im Schnitt 3,5 Tore. Ausfalllisten sind hier zu alt, um sie zu werten.",
-          "updates": []
+          "updates": [],
+          "ergebnisse": [
+            "1:2",
+            "0:2",
+            "1:1"
+          ]
         },
         {
           "matchID": 83280,
@@ -334,6 +374,11 @@
               "datum": "15.12.",
               "text": "Beste Quoten im Anbieter-Vergleich (Oddspedia): 2,21 / 3,95 / 3,24. Unter 2,5 Tore steht bei bet365 bei ca. 2,35."
             }
+          ],
+          "ergebnisse": [
+            "1:0",
+            "1:1",
+            "0:0"
           ]
         }
       ],
