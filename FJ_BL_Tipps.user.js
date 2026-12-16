@@ -1,10 +1,13 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.4.7
+// @version      2026.4.8
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps, dazu Tabelle als 4K-Hintergrundbild auf Knopfdruck (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
-// @match        *://*/*
+// @match        https://www.amazonlogistics.eu/gtdr/*
+// @match        https://www.google.de/*
+// @match        https://www.google.com/*
+// @include      /^https:\/\/www\.google\.[a-z.]+\/.*$/
 // @noframes
 // @run-at       document-idle
 // @grant        GM_xmlhttpRequest
@@ -24,7 +27,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.4.7';
+  const VERSION = '2026.4.8';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
