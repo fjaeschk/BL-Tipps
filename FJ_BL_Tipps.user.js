@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.4.5
+// @version      2026.4.6
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps, dazu Tabelle als 4K-Hintergrundbild auf Knopfdruck (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -24,7 +24,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.4.5';
+  const VERSION = '2026.4.6';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -333,6 +333,7 @@
     .quoten div{flex:1;text-align:center;background:#0f1828;border-radius:.4em;padding:.12em 0;font-weight:600}
     .quoten small{color:#7f93b0;margin-right:.35em;font-weight:400}
     .quoten .getippt{outline:2px solid #3fae6f;background:#1f3b2c;cursor:help;font-weight:700}
+    .quoten .extra{flex:1.25;white-space:nowrap}
     .quoten .e{margin-left:.35em;font-size:1em}
     .geschaetzt{color:#9fb0c8;font-style:italic;font-weight:500}
     .tipp{display:flex;align-items:center;gap:.5em;padding:.32em .65em;border-radius:.55em;background:#1f3b2c;border:1px solid #2f6b4a;font-size:1.08em}
@@ -505,6 +506,18 @@
     return seite === 'h' ? `<div class="team h">${rr}${n}${img}</div>` : `<div class="team">${img}${n}${rr}</div>`;
   }
 
+  // Kurzbezeichnung für Wetten, die kein 1/X/2 sind
+  function kurzMarkt(m) {
+    m = String(m || '').toUpperCase();
+    if (m === 'BTTS') return 'Beide treffen';
+    if (m === 'NOBTTS') return 'Nicht beide';
+    if (m === '1X' || m === 'X2' || m === '12') return m;
+    if (m === 'DNB1') return 'DNB 1'; if (m === 'DNB2') return 'DNB 2';
+    let r = m.match(/^([UO])(\d+(?:[.,]\d+)?)$/); if (r) return (r[1] === 'U' ? 'Unter ' : 'Über ') + r[2].replace('.', ',');
+    r = m.match(/^HC([12]):([+-]?\d+(?:[.,]\d+)?)$/); if (r) return 'HC ' + r[1] + ' ' + r[2].replace('.', ',');
+    return m;
+  }
+
   function getipptesFeld(markt) {
     const m = String(markt || '').toUpperCase();
     return { '1': '1', 'X': 'X', '2': '2', 'DNB1': '1', 'DNB2': '2' }[m] || null;
@@ -530,21 +543,23 @@
       html += `<div><div class="balken"><i class="b1" style="width:${w['1']}%"></i><i class="bx" style="width:${w['X']}%"></i><i class="b2" style="width:${w['2']}%"></i></div>
         <div class="prozent"><span>Heim ${Math.round(w['1'])} %</span><span>Remis ${Math.round(w['X'])} %</span><span>Gast ${Math.round(w['2'])} %</span></div></div>`;
     }
-    const q = tp.quoten || {}, gf = getipptesFeld(tp.tipp && tp.tipp.markt);
-    // Reiner 1/X/2-Tipp: nur das Quotenfeld markieren, Tipp steht als Tooltip daran (keine eigene Zeile)
-    const nurFeld = !!(tp.tipp && ['1', 'X', '2'].includes(String(tp.tipp.markt).toUpperCase()));
-    html += `<div class="quoten">${['1', 'X', '2'].map(k => {
-      const getippt = gf === k;
+    const q = tp.quoten || {};
+    // Tipp ohne Textzeile: 1/X/2 als markiertes Quotenfeld, andere Wetten als kleines Zusatzfeld in derselben Reihe.
+    // Wettvorschlag und Alternative stehen im Tooltip.
+    const markt = String((tp.tipp && tp.tipp.markt) || '').toUpperCase();
+    const tippTitel = tp.tipp ? '🎯 Tipp: ' + tp.tipp.text + (tp.tipp.quote ? ' @ ' + zahl(tp.tipp.quote) : '')
+      + (tp.alt ? '\n↪ Alternative: ' + tp.alt.text + (tp.alt.quote ? ' @ ' + zahl(tp.alt.quote) : '') : '') : '';
+    const feld = ['1', 'X', '2'].includes(markt) ? markt : null;
+    const felder = ['1', 'X', '2'].map(k => {
+      const getippt = feld === k;
       let titel = q[k] == null && w[k] ? 'Keine Buchmacher-Quote gefunden – faire Quote aus der Wahrscheinlichkeit berechnet' : '';
-      if (getippt) titel = '🎯 Tipp: ' + tp.tipp.text + (tp.tipp.quote ? ' @ ' + zahl(tp.tipp.quote) : '') + (titel ? '\n' + titel : '');
-      return `<div class="${getippt ? 'getippt' : ''}"${titel ? ` title="${esc(titel)}"` : ''}><small>${k}</small>${quoteText(q[k], w[k])}${getippt && nurFeld ? bewertung(tp.tipp.markt, s) : ''}</div>`;
-    }).join('')}</div>`;
-    if (tp.tipp && !nurFeld) {
-      html += `<div class="tipp"><span>🎯</span><span class="t" title="${esc(tp.tipp.text)}">${esc(tp.tipp.text)}</span>${tp.tipp.quote ? `<span class="q">@ ${zahl(tp.tipp.quote)}</span>` : ''}${bewertung(tp.tipp.markt, s)}</div>`;
+      if (getippt) titel = tippTitel + (titel ? '\n' + titel : '');
+      return `<div class="${getippt ? 'getippt' : ''}"${titel ? ` title="${esc(titel)}"` : ''}><small>${k}</small>${quoteText(q[k], w[k])}${getippt ? bewertung(tp.tipp.markt, s) : ''}</div>`;
+    });
+    if (tp.tipp && !feld) {
+      felder.push(`<div class="getippt extra" title="${esc(tippTitel)}"><small>${esc(kurzMarkt(markt))}</small>${tp.tipp.quote ? zahl(tp.tipp.quote) : '🎯'}${bewertung(tp.tipp.markt, s)}</div>`);
     }
-    if (tp.alt) {
-      html += `<div class="alt"><span>↪</span><span class="t" title="${esc(tp.alt.text)}">${esc(tp.alt.text)}</span>${tp.alt.quote ? `<span>@ ${zahl(tp.alt.quote)}</span>` : ''}${bewertung(tp.alt.markt, s)}</div>`;
-    }
+    html += `<div class="quoten">${felder.join('')}</div>`;
     const nu = neueUpdates(m.matchID, tp);
     html += `<button class="bericht-knopf" data-bericht="${m.matchID}">📋 Bericht${nu ? `<span class="upd-zahl">${nu} neue${nu > 1 ? '' : 's'} Update${nu > 1 ? 's' : ''}</span>` : ''}</button>`;
     return html + '</div>';
