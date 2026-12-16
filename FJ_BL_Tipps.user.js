@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         FJ BL Tipps
 // @namespace    FJ
-// @version      2026.4.2
+// @version      2026.4.3
 // @description  Zeigt den nächsten Bundesliga-Spieltag mit Claudes Bewertungen und Tipps, dazu Tabelle als 4K-Hintergrundbild auf Knopfdruck (live: Spielplan, Ergebnisse, Tabelle über OpenLigaDB; Tipps per Auto-Update aus GitHub)
 // @author       FJAESCHK
 // @match        *://*/*
@@ -24,7 +24,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '2026.4.2';
+  const VERSION = '2026.4.3';
   const TIPPS_URL = 'https://raw.githubusercontent.com/fjaeschk/BL-Tipps/main/tipps.json';
   const API = 'https://api.openligadb.de';
   const LIGA = 'bl1';
@@ -105,6 +105,14 @@
   const wappenUrl = t => WAPPEN[t.teamId] || t.teamIconUrl || '';
   // Wappen auf hellem Kreis, damit dunkle Wappen auf dunklem Grund erkennbar sind
   const wappenImg = t => { const u = wappenUrl(t); return u ? `<span class="wappen"><img src="${esc(u)}" alt="" title="${esc(t.teamName)}"></span>` : ''; };
+  // Vollständige Vereinsnamen für die Karten
+  const VOLLNAMEN = {
+    40: 'FC Bayern München', 134: 'SV Werder Bremen', 6: 'Bayer 04 Leverkusen', 91: 'Eintracht Frankfurt',
+    95: 'FC Augsburg', 31: 'SC Paderborn 07', 81: '1. FSV Mainz 05', 65: '1. FC Köln', 198: 'SV 07 Elversberg',
+    100: 'Hamburger SV', 1635: 'RB Leipzig', 7: 'Borussia Dortmund', 112: 'SC Freiburg', 16: 'VfB Stuttgart',
+    80: '1. FC Union Berlin', 175: 'TSG Hoffenheim', 9: 'FC Schalke 04', 87: 'Borussia Mönchengladbach'
+  };
+  const vollName = t => VOLLNAMEN[t.teamId] || t.teamName || t.shortName;
   const name = t => NAMEN[t.teamId] || t.shortName || t.teamName;
   const tagText = d => d.toLocaleDateString('de-DE', { timeZone: TZ, weekday: 'short', day: '2-digit', month: '2-digit' });
   const zeitText = d => d.toLocaleTimeString('de-DE', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
@@ -293,7 +301,7 @@
     .raster{display:grid;gap:.75em;height:100%;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
     @media (max-width:1100px){.raster{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;height:auto}}
 
-    .karte{background:#17243a;border:1px solid #2a3f62;border-radius:.8em;padding:.6em .8em;display:flex;flex-direction:column;justify-content:space-between;gap:.35em;min-height:0}
+    .karte{background:#17243a;border:1px solid #2a3f62;border-radius:.8em;padding:.6em .8em;display:flex;flex-direction:column;justify-content:space-between;gap:.25em;min-height:0}
     .karte.live{border-color:#e5383b;box-shadow:0 0 0 1px #e5383b inset}
     .k-oben{display:flex;justify-content:space-between;align-items:center;font-size:.85em;color:#9fb0c8}
     .chip{padding:.1em .55em;border-radius:1em;font-weight:700;font-size:.95em}
@@ -306,9 +314,10 @@
     .wappen{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:50%;
       background:radial-gradient(circle at 35% 30%,#ffffff,#dfe6f0);box-shadow:0 1px 4px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.6)}
     .wappen img{display:block;object-fit:contain}
-    .team .wappen{width:min(3.6em,5.4vh);height:min(3.6em,5.4vh)}
+    .team .wappen{width:min(3.4em,5vh);height:min(3.4em,5vh)}
     .team .wappen img{width:76%;height:76%}
-    .team .n{font-size:1.2em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .team .n{font-size:1.2em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    .team .n.zweizeilig{white-space:normal;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-overflow:clip}
     .team .r{font-size:.8em;color:#8ea2bf;flex:0 0 auto}
     .ergebnis{font-size:1.9em;font-weight:800;min-width:2.6em;text-align:center}
     .ergebnis.live{color:#ff6b6e}
@@ -318,17 +327,17 @@
     .b1{background:#3a86ff}.bx{background:#8d99ae}.b2{background:#ef476f}
     .prozent{display:flex;justify-content:space-between;font-size:.8em;color:#a9b8cd;margin-top:.15em}
     .quoten{display:flex;gap:.4em}
-    .quoten div{flex:1;text-align:center;background:#0f1828;border-radius:.4em;padding:.2em 0;font-weight:600}
+    .quoten div{flex:1;text-align:center;background:#0f1828;border-radius:.4em;padding:.12em 0;font-weight:600}
     .quoten small{color:#7f93b0;margin-right:.35em;font-weight:400}
     .quoten .getippt{outline:2px solid #3fae6f}
     .geschaetzt{color:#9fb0c8;font-style:italic;font-weight:500}
-    .tipp{display:flex;align-items:center;gap:.5em;padding:.4em .65em;border-radius:.55em;background:#1f3b2c;border:1px solid #2f6b4a;font-size:1.08em}
+    .tipp{display:flex;align-items:center;gap:.5em;padding:.32em .65em;border-radius:.55em;background:#1f3b2c;border:1px solid #2f6b4a;font-size:1.08em}
     .tipp .t{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .tipp .q{color:#c8f0d8;font-weight:600;white-space:nowrap}
     .tipp .e{font-size:1.15em}
     .alt{display:flex;align-items:center;gap:.5em;font-size:.88em;color:#c3c8e8;padding:0 .2em}
     .alt .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .bericht-knopf{align-self:stretch;background:#24395c;color:#fff;border:0;border-radius:.5em;padding:.35em;cursor:pointer;font-size:.95em;font-weight:600}
+    .bericht-knopf{align-self:stretch;background:#24395c;color:#fff;border:0;border-radius:.5em;padding:.35em;cursor:pointer;font-size:.95em;font-weight:600;padding:.26em}
     .bericht-knopf:hover{background:#30507f}
     .bericht-knopf .upd-zahl{background:#f4c430;color:#111;border-radius:1em;padding:0 .45em;margin-left:.4em;font-size:.85em}
     .leer{font-size:.95em;color:#8ea2bf;text-align:center;padding:.4em}
@@ -488,7 +497,7 @@
     const r = rang(t.teamId);
     const img = wappenImg(t);
     const rr = r ? `<span class="r">${r}.</span>` : '';
-    const n = `<span class="n" title="${esc(t.teamName)}">${esc(name(t))}</span>`;
+    const n = `<span class="n" title="${esc(vollName(t))}">${esc(vollName(t))}</span>`;
     return seite === 'h' ? `<div class="team h">${rr}${n}${img}</div>` : `<div class="team">${img}${n}${rr}</div>`;
   }
 
@@ -719,7 +728,26 @@
     $('.f2').textContent = (z.letzteAktualisierung ? 'aktualisiert ' + zeitText(z.letzteAktualisierung) + ' Uhr · ' : '') + 'v' + VERSION;
     if (z.bericht != null) zeichneBericht();
     versteckeKaputteBilder();
+    namenEinpassen();
   }
+
+  // Lange Vereinsnamen verkleinern, bis sie in eine Zeile passen (statt abzuschneiden)
+  function namenEinpassen() {
+    requestAnimationFrame(() => {
+      wurzel.querySelectorAll('.team .n').forEach(n => {
+        n.removeAttribute('style'); n.classList.remove('zweizeilig');
+        const start = parseFloat(getComputedStyle(n).fontSize);
+        let fs = start, schritte = 0;
+        // 1. einzeilig bis 80 % verkleinern
+        while (n.scrollWidth > n.clientWidth + 1 && fs > start * 0.8 && schritte++ < 40) { fs -= 0.5; n.style.fontSize = fs + 'px'; }
+        if (n.scrollWidth <= n.clientWidth + 1) return;
+        // 2. sonst zweizeilig umbrechen und bei Bedarf weiter verkleinern
+        n.classList.add('zweizeilig');
+        while ((n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1) && fs > start * 0.55 && schritte++ < 80) { fs -= 0.5; n.style.fontSize = fs + 'px'; }
+      });
+    });
+  }
+  window.addEventListener('resize', () => { if (z.offen) namenEinpassen(); });
 
   function versteckeKaputteBilder() {
     wurzel.querySelectorAll('img').forEach(i => {
